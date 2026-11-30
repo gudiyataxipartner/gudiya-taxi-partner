@@ -55,6 +55,11 @@ jobs:
               if i>=0:
                   print("\\n=== CONTEXT "+marker+" ===")
                   print(html[max(0,i-300):min(len(html),i+1800)])
+          for marker in ("function apiDutyCard(", "function apiRequest(", "const apiRequest", "window.updateDuty", "window.cancelDuty", "window.bookDuty"):
+              i=html.find(marker)
+              if i>=0:
+                  print("\\n=== DUTY FLOW "+marker+" ===")
+                  print(html[max(0,i-300):min(len(html),i+9000)])
           print("\\n=== MAIN ACTIVITY NAVIGATION HOOKS ===")
           for source_name in ("MainActivity.kt","MainActivity.java"):
               source=(root/"app/src/main/java/com/gudiyataxipartner"/source_name).read_text(encoding="utf-8")
