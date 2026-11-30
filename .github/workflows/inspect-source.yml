@@ -106,3 +106,4 @@ jobs:
                 d=json.loads(p.read_text(encoding="utf-8"))
                 print("project_id=",d.get("project_info",{}).get("project_id"))
           PY
+# Source-only inspection: does not build or publish an APK.
