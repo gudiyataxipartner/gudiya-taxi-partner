@@ -212,9 +212,14 @@ jobs:
            window.__gudiyaMineRefreshInFlight=true;
            if(!silent)box.innerHTML='<div class="card empty">आपकी ड्यूटी लोड हो रही है…</div>';
            try{
-            const [mine,accepted]=await Promise.all([apiRequest('/api/duties/mine'),apiRequest('/api/duties/accepted')]);
-            const posted=(mine.duties||[]).map(d=>({...d,isOwner:(d.sourceType||d.source_type)!=='whatsapp',detailsAvailable:true,freeWindowSecondsRemaining:null}));
-            const taken=(accepted.duties||[]).map(d=>({...d,detailsAvailable:true,acceptedByMe:true}));
+            const [mineResult,acceptedResult]=await Promise.allSettled([
+             apiRequest('/api/duties/mine'),
+             apiRequest('/api/duties/accepted')
+            ]);
+            const mineFailed=mineResult.status!=='fulfilled';
+            const acceptedFailed=acceptedResult.status!=='fulfilled';
+            const posted=(mineFailed?[]:(mineResult.value.duties||[])).map(d=>({...d,isOwner:(d.sourceType||d.source_type)!=='whatsapp',detailsAvailable:true,freeWindowSecondsRemaining:null}));
+            const taken=(acceptedFailed?[]:(acceptedResult.value.duties||[])).map(d=>({...d,detailsAvailable:true,acceptedByMe:true}));
             const isBooked=d=>String(d.status||'').trim().toLowerCase()==='booked';
             const bookedById=new Map();
             [...posted,...taken].filter(isBooked).forEach(d=>bookedById.set(String(d.id),d));
@@ -222,11 +227,15 @@ jobs:
             const activePosted=posted.filter(d=>!isBooked(d));
             const activeTaken=taken.filter(d=>!isBooked(d));
             const hasAny=booked.length||activePosted.length||activeTaken.length;
-            box.innerHTML=hasAny?
-             '<h3>✅ Booked ड्यूटी</h3>'+(booked.length?booked.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई ड्यूटी Booked नहीं हुई है।</div>')+
-             '<h3>आपकी पोस्ट की गई ड्यूटी</h3>'+(activePosted.length?activePosted.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय पोस्ट की गई ड्यूटी नहीं है।</div>')+
-             '<h3>आपके द्वारा स्वीकार की गई ड्यूटी</h3>'+(activeTaken.length?activeTaken.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय स्वीकार की गई ड्यूटी नहीं है।</div>')
-             :'<div class="card empty">अभी कोई ड्यूटी पोस्ट या स्वीकार नहीं की गई है।</div>';
+            const warnings=[];
+            if(mineFailed)warnings.push('आपकी पोस्ट की गई ड्यूटी लोड नहीं हुई: '+(mineResult.reason?.message||'सर्वर से जवाब नहीं मिला'));
+            if(acceptedFailed)warnings.push('आपके द्वारा स्वीकार की गई ड्यूटी लोड नहीं हुई: '+(acceptedResult.reason?.message||'सर्वर से जवाब नहीं मिला'));
+            box.innerHTML=(warnings.length?'<div class="warn">'+warnings.map(esc).join('<br>')+'</div>':'')+
+             (hasAny?
+              '<h3>आपकी पोस्ट की गई ड्यूटी</h3>'+(mineFailed?'<div class="warn">पोस्ट की गई ड्यूटी अभी उपलब्ध नहीं हैं। नीचे Refresh करके फिर प्रयास करें।</div>':(activePosted.length?activePosted.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय पोस्ट की गई ड्यूटी नहीं है।</div>'))+
+              '<h3>आपके द्वारा स्वीकार की गई ड्यूटी</h3>'+(acceptedFailed?'<div class="warn">स्वीकार की गई ड्यूटी अभी उपलब्ध नहीं हैं।</div>':(activeTaken.length?activeTaken.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय स्वीकार की गई ड्यूटी नहीं है।</div>'))+
+              '<h3>✅ Booked ड्यूटी</h3>'+(booked.length?booked.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई ड्यूटी Booked नहीं हुई है।</div>')
+              :(warnings.length?'':'<div class="card empty">अभी कोई ड्यूटी पोस्ट या स्वीकार नहीं की गई है।</div>'));
            }catch(e){
             const local=getLocalDuties();
             box.innerHTML=local.length?'<div class="warn">सर्वर उपलब्ध नहीं; फोन में सेव डेमो ड्यूटी दिखाई जा रही हैं।</div>'+local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="warn">ड्यूटी लोड नहीं हुई: '+esc(e.message)+'</div>';
@@ -247,6 +256,8 @@ jobs:
               raise SystemExit("Booked duties grouping was not applied; refusing to build.")
           if "const activePosted=posted.filter(d=>!isBooked(d));" not in content or "const activeTaken=taken.filter(d=>!isBooked(d));" not in content:
               raise SystemExit("Active duty grouping validation failed; refusing to build.")
+          if "Promise.allSettled([" not in content or content.find("'<h3>आपकी पोस्ट की गई ड्यूटी</h3>'") > content.find("'<h3>✅ Booked ड्यूटी</h3>'"):
+              raise SystemExit("My Duty must load each list independently and show active duties before Booked history.")
 
           # WhatsApp-imported duties must never expose the group title or raw group message.
           # Reuse the sanitizer already added above by the existing audit patch.
@@ -658,8 +669,8 @@ jobs:
 
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 36", build, count=1)
-          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.14"', build, count=1)
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 37", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.15"', build, count=1)
           if c1 != 1 or c2 != 1:
               raise SystemExit("Could not safely increment Android app version.")
           old_types = """    buildTypes {
@@ -716,7 +727,7 @@ jobs:
           if not config_js.is_file():
               raise SystemExit("Android app config.js missing; refusing to build.")
           config_content = config_js.read_text(encoding="utf-8")
-          app_version_line = "window.GUDIYA_APP_VERSION = '1.3.14';"
+          app_version_line = "window.GUDIYA_APP_VERSION = '1.3.15';"
           if "window.GUDIYA_APP_VERSION" in config_content:
               config_lines = [line for line in config_content.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION")]
               config_content = chr(10).join(config_lines).rstrip() + chr(10) + app_version_line + chr(10)
@@ -738,10 +749,10 @@ jobs:
           grep -Fq "gudiyaUpdateGate" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           grep -Fq "सदस्यता का भुगतान BharatPe UPI से किया जा सकता है" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           if grep -Fq "भुगतान सुविधा पर अभी काम चल रहा है" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html; then echo "Stale membership payment text remains"; exit 1; fi
-          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.15';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
           grep -Fq "display:none" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           grep -Fq "layer.style.display='flex'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.15';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
 
 
       - name: Upload source patch diagnostic log
@@ -891,15 +902,15 @@ jobs:
           html_path.write_text(html, encoding="utf-8")
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 36", build, count=1)
-          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.14"', build, count=1)
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 37", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.15"', build, count=1)
           if c1 != 1 or c2 != 1:
-              raise SystemExit("Could not set User App version 1.3.14 / code 36.")
+              raise SystemExit("Could not set User App version 1.3.15 / code 37.")
           gradle.write_text(build, encoding="utf-8")
           config = root / "app/src/main/assets/config.js"
           config_text = config.read_text(encoding="utf-8")
           lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION")]
-          config.write_text("\n".join(lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.14';\n", encoding="utf-8")
+          config.write_text("\n".join(lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.15';\n", encoding="utf-8")
           print("FCM token now re-registers on startup, focus and foreground resume.")
           PY
           python3 - <<'PY'
@@ -911,7 +922,7 @@ jobs:
           PY
           node --check /tmp/gudiya-inline-push.js
           grep -Fq "gudiyaPushForegroundRegistration" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq "window.GUDIYA_APP_VERSION = '1.3.15';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
 
       - name: Prepare stable signing key
         shell: bash
@@ -958,7 +969,7 @@ jobs:
           test -n "$AAPT" || (echo "Missing aapt"; exit 1)
           test -n "$APKSIGNER" || (echo "Missing apksigner"; exit 1)
           BADGING="$("$AAPT" dump badging gudiya-taxi-partner.apk)"
-          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='36' versionName='1.3.14'" >/dev/null || {
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='36' versionName='1.3.15'" >/dev/null || {
             echo "ERROR: User APK package/version metadata mismatch."
             echo "$BADGING" | head -5
             exit 1
