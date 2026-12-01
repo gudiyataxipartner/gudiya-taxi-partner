@@ -2,11 +2,6 @@ name: Build and publish Gudiya Taxi Partner APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - "Gudiya-Taxi-Partner-New-Project.zip"
-      - ".github/workflows/main.yml"
 
 permissions:
   contents: write
@@ -1174,35 +1169,3 @@ jobs:
           draft: false
           prerelease: false
 
-      - name: Save remote bootstrap source and stop automatic APK releases
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          workflow = Path(".github/workflows/main.yml")
-          text = workflow.read_text(encoding="utf-8")
-          old = '''on:
-            workflow_dispatch:
-            push:
-              branches: ["main"]
-              paths:
-                - "Gudiya-Taxi-Partner-New-Project.zip"
-                - ".github/workflows/main.yml"
-          '''
-          new = '''on:
-            workflow_dispatch:
-          '''
-          if old not in text:
-              raise SystemExit("Could not safely disable automatic push-triggered APK builds.")
-          workflow.write_text(text.replace(old, new, 1), encoding="utf-8")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/workflows/main.yml Gudiya-Taxi-Partner-New-Project.zip
-          git rm -f .github/workflows/export-source.yml || true
-          if ! git diff --cached --quiet; then
-            git commit -m "Enable remote User App screen updates without APK rebuilds"
-            git push origin HEAD:main
-          fi
