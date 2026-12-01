@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#092b3a">
+<title>Gudiya Taxi Partner</title>
+<style>
+:root{--navy:#082b43;--navy2:#0c3d5b;--teal:#078f7d;--teal2:#0ba88f;--yellow:#ffc928;--blue:#1877f2;--purple:#8b35e9;--green:#12835e;--bg:#f2f7fb;--ink:#102c43;--muted:#637888;--line:#dce7ef;--white:#fff;--shadow:0 8px 24px rgba(8,43,67,.09)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);font-family:Arial,"Noto Sans Devanagari",sans-serif;color:var(--ink);font-size:16px;line-height:1.45}button,input,select,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation}.top{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#082b43 0%,#0b4563 58%,#087b78 100%);color:#fff;padding:22px 19px 24px;border-radius:0 0 30px 30px;box-shadow:0 8px 24px #082b4318}.top:after{content:"";position:absolute;inset:auto -30px -30px auto;width:220px;height:180px;background:radial-gradient(ellipse at center,#ffd54a38,transparent 68%);z-index:-1;pointer-events:none}.hero-scene{position:relative;margin:18px -4px -8px;height:125px;border-radius:22px;overflow:hidden;background:linear-gradient(115deg,#0a334c,#0b5d70 68%,#0b7b76);border:1px solid #ffffff24}.hero-scene svg{display:block;width:100%;height:100%}.hero-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.hero-chips span{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff2b;color:#e9fff9;font-size:11px;font-weight:800}.brand p{font-size:12px}.greet{position:relative;z-index:1}.subgreet{position:relative;z-index:1}.brand{display:flex;align-items:center;gap:12px}.logo{width:54px;height:54px;flex:0 0 54px;border-radius:18px;background:linear-gradient(145deg,#ffe45b,#ffbf12);display:grid;place-items:center;font-size:31px;box-shadow:0 5px 14px #0002;border:1px solid #ffe989}.brand h1{font-size:21px;letter-spacing:-.3px;margin:0 0 3px;font-weight:900}.brand p{margin:0;color:#d4e9f4;font-size:12px}.greet{margin-top:24px;font-size:25px;line-height:1.23;font-weight:900;max-width:420px;letter-spacing:-.4px}.subgreet{font-size:15px;color:#fff;margin-top:12px;max-width:430px;line-height:1.55;font-weight:800;padding:10px 12px;background:#ffffff12;border-left:3px solid var(--yellow);border-radius:0 12px 12px 0;box-shadow:inset 0 0 0 1px #ffffff0b}.wrap{padding:15px 15px calc(104px + env(safe-area-inset-bottom));max-width:600px;margin:auto}.section-title{font-size:20px;font-weight:900;margin:22px 2px 13px;letter-spacing:-.2px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.action{position:relative;overflow:hidden;border:1px solid #e7eef4;border-radius:22px;min-height:132px;padding:17px 15px;text-align:left;background:#fff;box-shadow:var(--shadow);color:var(--ink);transition:transform .15s,box-shadow .15s}.action:after{content:"›";position:absolute;right:14px;bottom:8px;font-size:28px;font-weight:800;color:#94a9b9}.action .emoji{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;font-size:25px;margin-bottom:10px;background:#e7f3ff}.action:nth-child(2){background:linear-gradient(145deg,#fff9e8,#fff);border-color:#ffe5a3}.action:nth-child(3){background:linear-gradient(145deg,#e8fff2,#fff);border-color:#bcebd0}.action:nth-child(4){background:linear-gradient(145deg,#f5edff,#fff);border-color:#e0ceff}.action:nth-child(2) .emoji{background:#ffcf45;color:#493200}.action:nth-child(3) .emoji{background:#16a36d;color:white}.action:nth-child(4) .emoji{background:#8b48e8;color:white}.action strong{font-size:17px;display:block;line-height:1.35}.action small{display:block;color:var(--muted);font-size:12px;margin-top:5px;padding-right:10px}.action.primary{background:linear-gradient(145deg,#e5f3ff,#f7fbff);color:#102c43;border-color:#b8dcff}.action.primary:after{color:#1677e8}.action.primary .emoji{background:linear-gradient(145deg,#238bff,#075fe0);color:white}.action.primary small{color:#506b80}.card{background:white;border:1px solid var(--line);border-radius:22px;padding:17px;margin-bottom:14px;box-shadow:0 5px 18px rgba(8,43,67,.045)}.plan{background:linear-gradient(135deg,#082d48,#075c69 68%,#087c73);color:white;border:0;box-shadow:0 10px 24px #075c6926}.plan-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.price{font-size:30px;font-weight:900;line-height:1.2}.price small{font-size:13px;font-weight:600}.pill{display:inline-block;border-radius:22px;padding:7px 11px;font-size:12px;background:#e4f7f3;color:#086d62;font-weight:800;white-space:nowrap}.plan .pill{background:#d8fff2}.plan p{color:#d7eaf1;line-height:1.6;font-size:14px}.btn{width:100%;border:0;border-radius:15px;padding:15px 16px;font-weight:900;background:linear-gradient(135deg,#ffd943,#ffbd13);color:#172f40;box-shadow:0 4px 0 #d99d0c26;transition:transform .15s,filter .15s}.btn.teal{background:linear-gradient(135deg,#0ba88f,#078475);color:white;box-shadow:0 4px 0 #056e6020}.btn.blue{background:linear-gradient(135deg,#2787ff,#075fe0);color:white}.btn.purple{background:linear-gradient(135deg,#a45aff,#7830df);color:white}.btn.outline{background:white;border:1px solid var(--line);color:var(--ink);box-shadow:none}.field{margin-bottom:15px;min-width:0}.field label{display:block;font-weight:800;font-size:14px;margin-bottom:7px}.field input,.field select,.field textarea{width:100%;min-width:0;padding:14px 13px;border:1px solid #d4e0e8;border-radius:14px;background:#fbfdff;color:var(--ink);outline-color:var(--teal);min-height:50px}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px #078f7d18;background:white}.field textarea{min-height:92px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duty{padding:16px;background:white;border:1px solid var(--line);border-radius:19px;margin-bottom:13px;box-shadow:0 5px 16px #082b4309}.duty h3{margin:0 0 10px;font-size:18px;line-height:1.4}.route{display:flex;gap:10px;align-items:flex-start;line-height:1.6}.dot{color:var(--teal);font-size:20px;line-height:1}.meta{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.tag{background:#eef5f9;border-radius:9px;padding:7px 9px;font-size:12px;color:#28475a;font-weight:700}.empty{text-align:center;color:var(--muted);padding:25px 12px}.notice{font-size:12px;line-height:1.65;color:var(--muted);margin-top:12px;overflow-wrap:anywhere;word-break:normal}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}.profile-item{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:linear-gradient(145deg,#f2f9fc,#fff);border:1px solid #e0edf3;min-width:0}.profile-item span{font-size:12px;color:#61798a;font-weight:700}.profile-item strong{font-size:14px;color:#102c43;overflow-wrap:anywhere}.profile-item .profile-status{color:#087b70}.profile-foot{font-size:11px;font-weight:800;color:#078f7d;margin-top:12px;padding-top:10px;border-top:1px solid #e8f0f4}@media(max-width:360px){.profile-grid{grid-template-columns:1fr}}.nav{position:fixed;bottom:0;left:0;right:0;z-index:3;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-top:1px solid #dce7ef;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #082b4310}.nav button{border:0;background:transparent;color:#718390;font-size:11px;font-weight:700;padding:7px 2px;border-radius:13px}.nav button span{display:block;font-size:21px;line-height:1.15;margin-bottom:5px}.nav button{font-size:12px}.nav button.active{color:var(--teal);background:#e9f8f4;font-weight:900}.hidden{display:none!important}.back{border:0;background:transparent;color:var(--teal);font-weight:900;padding:4px 0 15px}.headrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.headrow h2{margin:0;font-size:23px;letter-spacing:-.3px}.labelnote{font-size:12px;color:var(--muted)}.success{background:#e5f8ee;color:#126b43;border-radius:13px;padding:13px;font-size:14px;margin-bottom:12px}.warn{background:#fff5d9;color:#775500;border-radius:13px;padding:13px;font-size:13px;line-height:1.55}.separator{height:1px;background:var(--line);margin:15px 0}.warn{white-space:normal;overflow-wrap:anywhere;word-break:normal}.btn:active,.action:active,.nav button:active{transform:scale(.985);filter:brightness(.97)}button:disabled{opacity:.62;cursor:wait}.profile-summary{background:#eaf8f5;border:1px solid #b9e7df;border-radius:16px;padding:14px;margin-bottom:13px;line-height:1.65}.status-line{font-size:13px;line-height:1.65;margin-top:10px;overflow-wrap:anywhere}.card,.notice,.success,.warn{overflow-wrap:anywhere;word-break:normal}.field input[type=file]{max-width:100%;font-size:14px;background:#fff}.membership-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.membership-option{border:1px solid var(--line);border-radius:17px;padding:12px 9px;background:white;min-width:0;box-shadow:0 4px 12px #082b4308}.membership-option:nth-child(1){border-color:#9ddbc7;background:linear-gradient(180deg,#f2fff8,#fff)}.membership-option:nth-child(2){border-color:#a9d2ff;background:linear-gradient(180deg,#f2f8ff,#fff)}.membership-option:nth-child(3){border-color:#d7b8ff;background:linear-gradient(180deg,#fbf5ff,#fff)}.membership-option .term{font-size:12px;font-weight:900;border-radius:20px;padding:5px 7px;background:#0c956b;color:#fff;text-align:center}.membership-option:nth-child(2) .term{background:#1877f2}.membership-option:nth-child(3) .term{background:#8b35e9}.membership-option .amount{font-size:24px;font-weight:900;margin:8px 0 3px;letter-spacing:-.5px}.membership-option .hint{font-size:10px;font-weight:800;color:#557080;min-height:29px}.membership-option .btn{padding:10px 5px;font-size:12px;border-radius:11px;margin-top:8px}.trust-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.trust-strip span{font-size:12px;color:#d9fff3;background:#ffffff14;border:1px solid #ffffff25;border-radius:30px;padding:6px 9px}.search-filter{display:flex;gap:7px;overflow:auto;padding:3px 0 10px}.filter-chip{border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--muted);font-size:12px;font-weight:800;padding:8px 12px;white-space:nowrap}.filter-chip.active{background:var(--yellow);border-color:var(--yellow);color:#19384b}.screen-intro{background:#eaf5ff;border:1px solid #d1e9ff;border-radius:16px;padding:13px 14px;margin-bottom:13px;color:#244e6d;font-size:13px;line-height:1.55}
+@media(max-width:360px){.wrap{padding-left:11px;padding-right:11px}.top{padding-left:15px;padding-right:15px}.greet{font-size:22px}.action{padding:14px 11px;min-height:125px}.membership-option{padding:10px 6px}.membership-option .amount{font-size:21px}.membership-option .btn{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><div class="logo" aria-label="Gudiya Taxi Partner logo"><svg viewBox="0 0 64 64" width="39" height="39" role="img" aria-hidden="true"><path d="M16 35l5-13c1-3 3-5 7-5h12c4 0 6 2 8 5l5 13 4 3v10H7V38z" fill="#ffffff" stroke="#082b43" stroke-width="3" stroke-linejoin="round"/><path d="M24 21h17l5 12H19z" fill="#bcecff" stroke="#082b43" stroke-width="2"/><path d="M9 36h46" stroke="#ffc928" stroke-width="4"/><circle cx="19" cy="48" r="6" fill="#082b43"/><circle cx="47" cy="48" r="6" fill="#082b43"/><circle cx="19" cy="48" r="2" fill="#ffc928"/><circle cx="47" cy="48" r="2" fill="#ffc928"/><path d="M27 12h10" stroke="#082b43" stroke-width="4" stroke-linecap="round"/></svg></div><div><h1>Gudiya Taxi Partner</h1><p>हर सफ़र में आपका भरोसेमंद साथी · पूरे भारत में</p></div></div>
+ <div class="greet" id="homeGreeting">Gudiya Taxi Partner में आपका स्वागत है!</div>
+ <div class="subgreet" id="homeSubGreeting">ड्राइवर और ट्रैवल पार्टनर के लिए देश का भरोसेमंद प्लेटफॉर्म।</div>
+ <div class="hero-scene" role="img" aria-label="पीली टैक्सी और शहर का चित्र">
+  <svg viewBox="0 0 520 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <defs><linearGradient id="road" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102c43"/><stop offset="1" stop-color="#061c2d"/></linearGradient><linearGradient id="carpaint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe75d"/><stop offset="1" stop-color="#ffb900"/></linearGradient></defs>
+   <circle cx="418" cy="30" r="24" fill="#ffd64a" opacity=".95"/><path d="M0 114V72h24V48h25v66h13V62h31v52h19V80h27v34h17V58h30v56h17V78h27v36h15V50h29v64h20V73h28v41h18V57h30v57h20V83h26v31h30v56H0z" fill="#f6c86a" opacity=".23"/><path d="M0 139 Q115 111 220 140 T520 132V170H0Z" fill="url(#road)"/><path d="M10 160 Q145 124 265 151 T510 146" fill="none" stroke="#ffca28" stroke-width="3" stroke-dasharray="19 13" opacity=".8"/>
+   <g transform="translate(235 55)"><ellipse cx="94" cy="83" rx="112" ry="12" fill="#041521" opacity=".35"/><path d="M22 53l16-28q5-9 18-9h71q12 0 19 10l18 27 15 8q5 3 5 10v16H8V70q0-9 8-12z" fill="url(#carpaint)" stroke="#092b3a" stroke-width="4" stroke-linejoin="round"/><path d="M49 22h28v25H33zM84 22h42q8 0 13 8l10 17H84z" fill="#bcecff" stroke="#092b3a" stroke-width="3" stroke-linejoin="round"/><path d="M8 60h175" stroke="#fff0a1" stroke-width="4"/><rect x="83" y="7" width="31" height="12" rx="3" fill="#ffd12a" stroke="#092b3a" stroke-width="3"/><text x="98" y="16" text-anchor="middle" font-size="8" font-weight="900" fill="#092b3a">TAXI</text><circle cx="42" cy="85" r="15" fill="#071f30"/><circle cx="42" cy="85" r="7" fill="#dbe7ed"/><circle cx="151" cy="85" r="15" fill="#071f30"/><circle cx="151" cy="85" r="7" fill="#dbe7ed"/><path d="M164 66l14 4" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M13 66l-8 4" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+   <g fill="#fff" opacity=".7"><circle cx="38" cy="26" r="2"/><circle cx="71" cy="41" r="1.6"/><circle cx="183" cy="21" r="2"/><circle cx="212" cy="37" r="1.4"/></g>
+  </svg>
+ </div>
+ <div class="hero-chips"><span>✓ सुरक्षित अकाउंट</span><span>🚕 ड्राइवर व ट्रैवल पार्टनर</span><span>₹ कमाई के अवसर</span></div>
+</header>
+<main class="wrap">
+ <section id="home">
+  <div class="section-title">आप क्या करना चाहते हैं?</div>
+  <div class="actions">
+   <button class="action primary" onclick="show('search')"><span class="emoji">🔎</span><strong>ड्यूटी खोजें</strong><small>अपने लिए काम देखें</small></button>
+   <button class="action" onclick="show('post')"><span class="emoji">➕</span><strong>ड्यूटी डालें</strong><small>नई ड्यूटी पोस्ट करें</small></button>
+   <button class="action" onclick="show('myduties')"><span class="emoji">🗂️</span><strong>मेरी ड्यूटी</strong><small>अपनी ड्यूटी देखें</small></button>
+   <button class="action" onclick="show('account')"><span class="emoji">👤</span><strong>मेरा अकाउंट</strong><small>प्रोफाइल और सदस्यता</small></button>
+  </div>
+  <div class="section-title">मासिक सदस्यता</div>
+  <div class="card plan"><div class="plan-top"><div><div style="font-weight:900">सदस्यता योजना</div><div class="price">₹51 <small>/ 1 महीना</small></div></div><span class="pill">सुरक्षित भुगतान</span></div><p>ज़्यादा ड्यूटी के अवसर, बेहतर सुविधा और भरोसेमंद नेटवर्क से जुड़ें। अपनी ज़रूरत के अनुसार प्लान चुनें।</p><div class="membership-grid"><div class="membership-option"><div class="term">1 महीना</div><div class="amount">₹51</div><div class="hint">शुरू करने के लिए</div><button class="btn" onclick="show('membership')">चुनें</button></div><div class="membership-option"><div class="term">3 महीने</div><div class="amount">₹151</div><div class="hint">ज़्यादा फायदा</div><button class="btn blue" onclick="show('membership')">चुनें</button></div><div class="membership-option"><div class="term">6 महीने</div><div class="amount">₹301</div><div class="hint">सबसे बढ़िया बचत</div><button class="btn purple" onclick="show('membership')">चुनें</button></div></div><div class="trust-strip"><span>✓ सुरक्षित अकाउंट</span><span>✓ ड्राइवर और ट्रैवल पार्टनर</span><span>✓ पूरे भारत में</span></div></div>
+  <div class="section-title">सदस्यता भुगतान</div>
+  <div class="card">
+   <h3 style="margin:0 0 8px">Gudiya Taxi Partner Membership</h3>
+   <p style="margin:0 0 10px;line-height:1.5">सदस्यता का भुगतान BharatPe UPI से किया जा सकता है। प्लान चुनें, UPI ऐप में भुगतान करें और UTR / Transaction ID जमा करें। बैंक/UPI में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>
+   <button class="btn teal" onclick="show('membership')">सदस्यता प्लान देखें</button>
+   <div class="notice" style="margin-top:10px">भुगतान जमा होने पर Admin BharatPe/UPI में रकम और UTR की पुष्टि करेगा।</div>
+  </div>
+  <div class="section-title">ग्राहक सहायता</div>
+  <div class="card"><h3 style="margin-top:0">हमसे संपर्क करें</h3><p style="margin:8px 0;line-height:1.6;overflow-wrap:anywhere">📞 फोन: <a href="tel:+919602691345" style="color:var(--teal);font-weight:800">+91 96026 91345</a></p><p style="margin:8px 0;line-height:1.6;overflow-wrap:anywhere">📞 अतिरिक्त संपर्क: <a href="tel:+918854829431" style="color:var(--teal);font-weight:800">+91 88548 29431</a></p><p style="margin:8px 0;line-height:1.5">📍 ऑफिस: Near RTDC, Government Hostel, Jaipur</p><p class="notice">यह संपर्क विवरण ऐप मालिक द्वारा दिया गया है।</p></div>
+  <div class="warn">लाइव सेवाएँ चलाने के लिए अकाउंट बनाकर लॉगिन करें। भुगतान और ड्राइवर सत्यापन अलग से सक्रिय किए जाते हैं।</div>
+ </section>
+ <section id="search" class="hidden">
+  <button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>ड्यूटी खोजें</h2></div>
+  <div class="screen-intro">अपने रूट, तारीख और गाड़ी के हिसाब से ड्यूटी खोजें। स्वीकार करने से पहले समय और भुगतान ज़रूर जाँचें।</div><div class="card"><div class="field"><label>📍 कहाँ से?</label><input id="qfrom" placeholder="शहर या पिनकोड" autocomplete="off"></div><div class="field"><label>📍 कहाँ तक?</label><input id="qto" placeholder="शहर या पिनकोड" autocomplete="off"></div><div class="row"><div class="field"><label>📅 तारीख</label><input id="qdate" type="date"></div><div class="field"><label>🚘 गाड़ी</label><select id="qvehicle"><option value="">सभी गाड़ियाँ</option><option value="sedan">सेडान</option><option value="hatchback">हैचबैक</option><option value="suv">एसयूवी</option><option value="innova">इनोवा / क्रिस्टा</option><option value="ertiga">Ertiga</option><option value="dzire">Dzire</option><option value="tempo">टेम्पो ट्रैवलर</option><option value="other">अन्य</option></select></div></div><button class="btn" onclick="renderSearch()">⌕　ड्यूटी खोजें</button><button class="btn outline" style="margin-top:8px" onclick="clearDutySearch()">फ़िल्टर हटाएँ</button></div>
+  <div id="searchResults"></div>
+ </section>
+ <section id="post" class="hidden">
+  <button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>ड्यूटी डालें</h2></div>
+  <div class="screen-intro">ड्यूटी की पूरी और सही जानकारी भरें, ताकि दूसरे ड्राइवर या ट्रैवल पार्टनर आसानी से आपकी पोस्ट समझ सकें।</div><div class="card"><div class="field"><label>आपकी भूमिका</label><select id="role"><option>ड्राइवर</option><option>वेंडर</option></select></div><div class="field"><label>🚕 ड्यूटी का प्रकार</label><select id="tripType"><option value="one_way">ONE WAY — एक तरफ़</option><option value="round_trip">ROUND TRIP — आना-जाना</option><option value="local_booking">LOCAL BOOKING — लोकल बुकिंग</option></select></div><div class="field"><label>📍 पिकअप शहर / पता</label><input id="from" placeholder="जैसे जयपुर"></div><div class="field"><label>🏁 ड्रॉप शहर / पता</label><input id="to" placeholder="जैसे दिल्ली"></div><div class="row" style="display:block"><div class="field"><label>🚘 गाड़ी का प्रकार</label><select id="vehicle"><option>सेडान</option><option>हैचबैक</option><option>एसयूवी</option><option>इनोवा / क्रिस्टा</option><option>टेम्पो ट्रैवलर</option><option>अन्य</option></select></div><div class="field"><label>📅 ड्यूटी की तारीख</label><input id="date" type="date" required aria-label="ड्यूटी की तारीख" style="display:block;width:100%;min-height:60px;box-sizing:border-box;padding:14px 16px;font-size:18px;cursor:pointer"></div></div><div class="field"><label>🕒 ड्यूटी का समय</label><input id="time" type="time" required aria-label="ड्यूटी का समय" style="display:block;width:100%;min-height:60px;box-sizing:border-box;padding:14px 16px;font-size:18px;cursor:pointer"></div><div class="field"><label>₹ कितना भुगतान?</label><input id="payout" type="number" min="0" placeholder="रकम लिखें" inputmode="decimal"></div><div class="field"><label>ज़रूरी जानकारी (वैकल्पिक)</label><textarea id="notes" placeholder="जैसे रिपोर्टिंग पॉइंट, राउंड ट्रिप, सामान आदि"></textarea></div><button class="btn teal" onclick="postDuty()">＋　ड्यूटी पोस्ट करें</button><div class="notice">ड्यूटी सर्वर पर पोस्ट करने के लिए लॉगिन करें। दूसरे ड्राइवर इसे खोजकर स्वीकार कर सकेंगे।</div></div>
+ </section>
+ <section id="myduties" class="hidden"><button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>मेरी ड्यूटी</h2></div><div id="myDutyList"></div></section>
+ <section id="account" class="hidden"><button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>लॉगिन / नया अकाउंट</h2></div>
+  <div id="signedInSummary" class="profile-summary hidden"></div>
+   <button id="logoutBtn" class="btn outline hidden" style="margin-top:10px;width:100%" onclick="logoutApi()">लॉगआउट करें</button>
+  <div class="card" id="authCard"><div id="apiStatus" class="warn">लाइव सर्वर से कनेक्ट हो रहा है…</div>
+   <div class="row" style="margin-bottom:13px"><button id="loginModeBtn" class="btn teal" onclick="setAuthMode('login')">लॉगिन</button><button id="registerModeBtn" class="btn outline" onclick="setAuthMode('register')">नया अकाउंट</button></div>
+   <div id="registerNameField" class="field hidden"><label>पूरा नाम</label><input id="authName" autocomplete="name" placeholder="अपना पूरा नाम"></div>
+   <div class="field"><label>मोबाइल नंबर</label><input id="authPhone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10 अंकों का नंबर"></div>
+   <div class="field"><label>पासवर्ड (कम से कम 8 अक्षर)</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="पासवर्ड"></div>
+   <div id="registerRoleField" class="field hidden"><label>अकाउंट किस प्रकार का है?</label><select id="accountRole"><option value="driver">ड्राइवर</option><option value="vendor">वेंडर</option><option value="both">ड्राइवर और वेंडर दोनों</option></select></div>
+   <div id="registerReferralField" class="field hidden"><label>साथी का Referral Code (वैकल्पिक)</label><input id="authReferralCode" maxlength="16" autocapitalize="characters" placeholder="Referral Code डालें"><div class="notice">यदि किसी साथी ने आपको Gudiya Taxi Partner से जोड़ा है, तो उसका कोड यहाँ डालें।</div></div>
+   <button id="authSubmitBtn" class="btn teal" onclick="submitAuth()">लॉगिन करें</button><div id="authMessage" class="status-line" aria-live="polite">लॉगिन या नया अकाउंट बनाने के लिए जानकारी भरें।</div>
+  </div>
+  <div id="verificationCard" class="card hidden"><h3 style="margin-top:0">ड्राइवर / वेंडर सत्यापन</h3><p class="notice">ड्राइवर के लिए Aadhaar, ड्राइविंग लाइसेंस और वाहन RC अनिवार्य हैं। वेंडर के लिए Aadhaar अनिवार्य है। ड्राइवर + वेंडर अकाउंट में चारों दस्तावेज़ जमा करें। PDF/JPG/PNG, प्रत्येक अधिकतम 4 MB।</p>
+   <div class="field"><label>किसका सत्यापन करना है?</label><select id="verifyCategory" onchange="updateVerificationForm()"><option value="driver">ड्राइवर सत्यापन</option><option value="vendor">वेंडर सत्यापन</option></select></div>
+   <div id="driverDocs"><div class="field"><label>ड्राइविंग लाइसेंस (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="licenseFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+   <div class="field"><label>वाहन RC (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="rcFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+   <div class="field"><label>Aadhaar (अनिवार्य, PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="aadhaarFile" type="file" accept="image/jpeg,image/png,application/pdf"></div></div>
+   <div id="vendorDocs" class="hidden"><div class="field"><label>Aadhaar कार्ड (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="vendorAadhaarFile" type="file" accept="image/jpeg,image/png,application/pdf"></div><div class="notice">वेंडर सत्यापन के लिए केवल Aadhaar कार्ड जमा करें।</div></div>
+   <button id="verifySubmitBtn" class="btn teal" onclick="submitVerification()">सत्यापन के लिए जमा करें</button><div id="verificationStatus" class="status-line" aria-live="polite">स्थिति: अभी दस्तावेज़ जमा नहीं हुए।</div>
+  </div>
+  <div id="referralCard" class="card hidden"><h3 style="margin:0 0 7px">🤝 मेरा साथी Referral Program</h3><p class="notice" style="margin-top:0">अपने ड्राइवर और ट्रैवल पार्टनर साथियों को Gudiya Taxi Partner से जोड़ें और सफल रेफरल पर फ्री सदस्यता पाएँ।</p><div class="profile-summary"><div style="font-size:12px;font-weight:800">आपका Referral Code</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><strong id="myReferralCode" style="font-size:22px;letter-spacing:1px">लोड हो रहा है…</strong><button class="btn outline" style="width:auto;padding:9px 12px" onclick="copyReferralCode()">कॉपी</button></div></div><div class="profile-grid"><div class="profile-item"><span>✅ सफल रेफरल</span><strong id="refSuccessful">—</strong></div><div class="profile-item"><span>⏳ प्रक्रिया में</span><strong id="refPending">—</strong></div></div><div id="refProgress" class="status-line">रेफरल जानकारी लोड हो रही है…</div><div class="card" style="margin:12px 0 0;background:#f7fbff"><b>🎁 फ्री सदस्यता रिवॉर्ड</b><p style="margin:8px 0 0;font-size:13px;line-height:1.7">15 सफल रेफरल पर 1 महीना फ्री।<br>50 सफल रेफरल पूरे होने पर कुल 3 महीने फ्री सदस्यता (पहले मिले 1 महीने सहित)।</p></div><button class="btn teal" style="margin-top:12px" onclick="shareReferral()">📲 Referral Link शेयर करें</button><div class="notice">सफल रेफरल तभी गिना जाएगा जब नया साथी अकाउंट बनाए, दस्तावेज़ सत्यापन पूरा करे और पहली वास्तविक पेड सदस्यता ले। केवल अकाउंट बनाने से रेफरल सफल नहीं होगा।</div></div><div class="card"><h3 style="margin-top:0">मेरी जानकारी</h3><div id="homeProfileDetails" class="notice">लॉगिन करने पर आपका नाम, मोबाइल और भूमिका यहाँ दिखेगी।</div></div>
+ </section>
+ <section id="membership" class="hidden"><button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>सदस्यता योजना</h2></div><div class="screen-intro">BharatPe UPI से भुगतान करें। भुगतान के बाद UTR/Transaction ID जमा करें। Admin द्वारा भुगतान सत्यापित होने पर ही सदस्यता सक्रिय होगी।</div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">1 महीना</div><div class="amount">₹51</div><div class="hint">शुरू करने के लिए · सभी उपलब्ध सुविधाएँ</div><button class="btn teal" onclick="startUpiPayment(1)">₹51 भुगतान करें</button></div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">3 महीने</div><div class="amount">₹151</div><div class="hint">ज़्यादा फायदा</div><button class="btn blue" onclick="startUpiPayment(3)">₹151 भुगतान करें</button></div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">6 महीने</div><div class="amount">₹301</div><div class="hint">सबसे बढ़िया बचत</div><button class="btn purple" onclick="startUpiPayment(6)">₹301 भुगतान करें</button></div><div id="upiPaymentForm" class="card hidden"><h3 style="margin-top:0">BharatPe UPI भुगतान</h3><p>UPI ID: <b>BHARATPE2Q0G0U8Z8L34528@unitype</b></p><p id="upiAmountLabel">चुना हुआ प्लान</p><div id="bharatpeQrFallback" class="card" style="margin:12px 0;text-align:center;background:#fff"><b>📷 BharatPe QR स्कैन करके भुगतान करें</b><img src="payment-qr.svg" alt="Verified BharatPe UPI merchant QR code" style="display:block;width:min(100%,280px);height:auto;margin:12px auto;background:#fff" /><p style="font-size:13px;line-height:1.6">दूसरे मोबाइल से QR स्कैन करें या ऊपर UPI विकल्प चुनें। भुगतान में चुने हुए प्लान की पूरी रकम भरें: <b id="upiQrAmount">—</b>।</p><p style="font-size:12px;overflow-wrap:anywhere">UPI ID: <b>BHARATPE2Q0G0U8Z8L34528@unitype</b></p></div><a id="upiPayLink" class="btn teal" style="display:block;text-align:center;text-decoration:none" href="#">📲 UPI ऐप खोलें और रकम भरें</a><div class="notice">भुगतान करने से पहले UPI ऐप में प्राप्तकर्ता और रकम जाँच लें। सिर्फ UPI ऐप खोलने से भुगतान नहीं होता।</div><div class="field" style="margin-top:14px"><label for="upiUtr">UTR / Transaction ID</label><input id="upiUtr" inputmode="numeric" maxlength="40" placeholder="भुगतान के बाद UTR भरें"></div><button id="submitUpiBtn" class="btn blue" onclick="submitUpiPayment()">भुगतान की जानकारी जमा करें</button></div><div id="paymentMessage" class="warn">पहले कोई प्लान चुनें। भुगतान की जानकारी जमा करने के बाद Admin सत्यापन करेगा।</div><div class="notice">यह UPI भुगतान स्वतः सत्यापित नहीं है। सदस्यता केवल Admin की पुष्टि के बाद सक्रिय होगी।</div><div class="card"><b>ग्राहक सहायता</b><p><a href="tel:+919602691345" style="color:var(--teal);font-weight:800">+91 96026 91345 पर कॉल करें</a></p><p><a href="tel:+918854829431" style="color:var(--teal);font-weight:800">+91 88548 29431 पर कॉल करें</a></p><p style="font-size:14px;line-height:1.6;overflow-wrap:anywhere">Near RTDC, Government Hostel, Jaipur</p></div></section>
+  <section id="vehicles" class="hidden">
+  <button class="back" onclick="show('home')">← होम पर जाएँ</button>
+  <div class="headrow"><h2>Available Vehicles</h2><button class="btn outline" onclick="loadAvailableVehicles()">↻ Refresh</button></div>
+  <div class="screen-intro">जब आपकी गाड़ी खाली हो, तो उसकी जानकारी यहाँ पोस्ट करें। दूसरे सदस्य उपलब्ध गाड़ियाँ देखकर आपसे संपर्क कर सकते हैं।</div>
+  <div class="card">
+    <h3>अपनी गाड़ी पोस्ट करें</h3>
+    <div class="field"><label>🚘 गाड़ी का प्रकार *</label><input id="availableVehicleType" maxlength="80" placeholder="जैसे Sedan, SUV, Innova, Ertiga"></div>
+    <div class="field"><label>गाड़ी का मॉडल</label><input id="availableVehicleModel" maxlength="120" placeholder="जैसे Innova Crysta 2022"></div>
+    <div class="field"><label>रजिस्ट्रेशन नंबर</label><input id="availableVehicleReg" maxlength="24" placeholder="जैसे RJ14 AB 1234" autocapitalize="characters"></div>
+    <div class="row">
+      <div class="field"><label>📍 शहर *</label><input id="availableVehicleCity" maxlength="120" placeholder="जैसे जयपुर"></div>
+      <div class="field"><label>सीटें</label><input id="availableVehicleSeats" type="number" min="1" max="50" value="4" inputmode="numeric"></div>
+    </div>
+    <div class="field"><label>कब से खाली है? *</label><input id="availableVehicleFrom" type="datetime-local" required></div>
+    <div class="field"><label>कब तक खाली रहेगी? (वैकल्पिक)</label><input id="availableVehicleUntil" type="datetime-local"></div>
+    <div class="field"><label>अन्य जानकारी (वैकल्पिक)</label><textarea id="availableVehicleNotes" maxlength="800" placeholder="जैसे AC, परमिट, सामान की जगह आदि"></textarea></div>
+    <button class="btn teal" id="availableVehiclePostBtn" onclick="postAvailableVehicle()">＋ गाड़ी उपलब्ध पोस्ट करें</button>
+    <div id="availableVehicleMessage" class="status-line" aria-live="polite"></div>
+  </div>
+  <div class="headrow"><h3>इस समय उपलब्ध गाड़ियाँ</h3></div>
+  <div id="availableVehicleList"><div class="card empty">गाड़ियाँ लोड हो रही हैं…</div></div>
+  <div class="headrow" style="margin-top:18px"><h3>मेरी पोस्ट की गई गाड़ियाँ</h3></div>
+  <div id="myAvailableVehicleList"><div class="card empty">आपकी पोस्ट लोड हो रही हैं…</div></div>
+</section>
+</main>
+<nav class="nav">
+ <button class="active" data-page="home" onclick="show('home')"><span>🏠</span>होम</button>
+ <button data-page="search" onclick="show('search')"><span>🔎</span>ड्यूटी खोजें</button>
+ <button data-page="post" onclick="show('post')"><span>➕</span>ड्यूटी डालें</button>
+           <button data-page="vehicles" aria-label="उपलब्ध गाड़ियाँ" onclick="show('vehicles')"><span>🚘</span>उपलब्ध गाड़ियाँ</button>
+ <button data-page="account" onclick="show('account')"><span>👤</span>अकाउंट</button>
+</nav>
+<script src="config.js"></script>
+<script>
+const API_BASE = String(window.GUDIYA_API_BASE || '').replace(/\/$/, '');
+const TOKEN_KEY = 'gudiya_api_token';
+const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+const apiReady = () => /^https:\/\//i.test(API_BASE);
+let currentUser = null;
+let authMode = 'login';
+let editingDutyId = null;
+function apiStatus(){const e=document.getElementById('apiStatus');if(!e)return;e.className=apiReady()?'success':'warn';e.textContent=apiReady()?'सर्वर कनेक्शन तैयार है।':'सर्वर URL सेट नहीं है। config.js में HTTPS API URL जाँचें।'}
+async function apiRequest(path, options={}){if(!apiReady())throw new Error('सर्वर URL सेट नहीं है। config.js में HTTPS API URL डालना होगा।');const headers={...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})};if(getToken())headers.Authorization='Bearer '+getToken();let response;try{response=await fetch(API_BASE+path,{cache:'no-store',...options,headers});}catch(e){throw new Error('सर्वर से संपर्क नहीं हो पाया। इंटरनेट और API URL जाँचें।')}const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'अनुरोध पूरा नहीं हुआ');return data}
+
+window.onNativeFcmToken = async function(token) {
+  if (!token || !getToken() || !apiReady()) return;
+  try {
+    await apiRequest('/api/push/register-token', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  } catch (e) {
+    console.warn('Push token registration failed:', e.message);
+  }
+};
+function requestPushRegistration() {
+  try {
+    if (window.GudiyaNative && typeof window.GudiyaNative.registerForPush === 'function' && getToken()) {
+      window.GudiyaNative.registerForPush();
+    }
+  } catch (e) {}
+}
+// Re-register the current FCM token after startup, app resume or WebView focus.
+// The native bridge checks the saved login token, so logged-out users are unaffected.
+window.gudiyaPushForegroundRegistration = true;
+window.addEventListener('focus', requestPushRegistration);
+window.addEventListener('pageshow', requestPushRegistration);
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) requestPushRegistration();
+});
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(requestPushRegistration, 1200);
+  }, { once: true });
+} else {
+  setTimeout(requestPushRegistration, 1200);
+}
+function setAuthMessage(msg,ok=false){const e=document.getElementById('authMessage');if(e){e.className=ok?'success':'status-line';e.textContent=msg}}
+function deviceId(){let id=localStorage.getItem('gudiya_device_id');if(!id){id=(crypto.randomUUID?crypto.randomUUID():('gudiya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));localStorage.setItem('gudiya_device_id',id)}return id}
+function roleHindi(role){return role==='driver'?'ड्राइवर':role==='vendor'?'वेंडर':'ड्राइवर और वेंडर दोनों'}
+function updateUserUI(u){currentUser=u||null;const signed=!!getToken()&&!!currentUser;const homeAccountBtn=document.getElementById('homeAccountBtn');if(homeAccountBtn)homeAccountBtn.textContent=signed?'👤 प्रोफाइल / लॉगआउट':'👤 लॉगिन / रजिस्टर';document.getElementById('signedInSummary').classList.toggle('hidden',!signed);document.getElementById('authCard').classList.toggle('hidden',signed);document.getElementById('verificationCard').classList.toggle('hidden',!signed);document.getElementById('logoutBtn').classList.toggle('hidden',!signed);const greet=document.getElementById('homeGreeting'),sub=document.getElementById('homeSubGreeting'),details=document.getElementById('homeProfileDetails'),homeDetails=document.getElementById('homeProfileDetailsHome');sub.textContent='हर साथी की अपनी पहचान, हर रिश्ते में विश्वास — यही है Gudiya Taxi Partner की खास बात।';if(signed){greet.textContent='प्रिय '+(u.name||'यूज़र')+' जी, Gudiya Taxi Partner में आपका हार्दिक स्वागत है!';document.getElementById('signedInSummary').textContent='नाम: '+(u.name||'—')+' · संपर्क: '+(u.phone||'—');details.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';if(homeDetails)homeDetails.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';}else{greet.textContent='Gudiya Taxi Partner में आपका स्वागत है!';details.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';if(homeDetails)homeDetails.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';}const role=u&&(u.roleMode||u.role_mode);if(role&&document.getElementById('role'))document.getElementById('role').value=role==='vendor'?'वेंडर':'ड्राइवर';updateVerificationForm();connectDutyEvents();}
+function verificationHindi(s){return ({not_submitted:'दस्तावेज़ जमा नहीं',pending:'जाँच जारी',approved:'सत्यापित',rejected:'फिर से दस्तावेज़ जमा करें'})[s]||s}
+function setAuthMode(mode,clear=true){authMode=mode==='register'?'register':'login';document.getElementById('registerNameField').classList.toggle('hidden',authMode!=='register');document.getElementById('registerRoleField').classList.toggle('hidden',authMode!=='register');document.getElementById('registerReferralField').classList.toggle('hidden',authMode!=='register');document.getElementById('loginModeBtn').className=authMode==='login'?'btn teal':'btn outline';document.getElementById('registerModeBtn').className=authMode==='register'?'btn teal':'btn outline';document.getElementById('authSubmitBtn').textContent=authMode==='login'?'लॉगिन करें':'अकाउंट बनाएँ';document.getElementById('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';if(clear){['authName','authPhone','authPassword','authReferralCode'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMessage(authMode==='login'?'अपना मोबाइल नंबर और पासवर्ड भरें।':'नाम, मोबाइल, पासवर्ड और अकाउंट की भूमिका चुनें।');}}
+async function submitAuth(){const btn=document.getElementById('authSubmitBtn');if(btn.disabled)return;btn.disabled=true;const old=btn.textContent;btn.textContent=authMode==='login'?'लॉगिन हो रहा है…':'अकाउंट बन रहा है…';try{const phone=(document.getElementById('authPhone').value||'').trim(),password=document.getElementById('authPassword').value||'';if(!/^[6-9]\d{9}$/.test(phone)||password.length<1)throw new Error('सही 10 अंकों का मोबाइल नंबर और पासवर्ड भरें।');let d;if(authMode==='register'){const name=(document.getElementById('authName').value||'').trim(),roleMode=document.getElementById('accountRole').value;if(name.length<2||password.length<8)throw new Error('नाम भरें और कम से कम 8 अक्षर का पासवर्ड रखें।');const referralCode=(document.getElementById('authReferralCode').value||'').trim().toUpperCase();d=await apiRequest('/api/auth/password/register',{method:'POST',body:JSON.stringify({name,phone,password,roleMode,deviceId:deviceId(),referralCode})});}else{d=await apiRequest('/api/auth/password/login',{method:'POST',body:JSON.stringify({phone,password,deviceId:deviceId()})});}applyLogin(d,phone);}catch(e){setAuthMessage(e.message); }finally{btn.disabled=false;btn.textContent=old;}}
+function applyLogin(d,phone){localStorage.setItem(TOKEN_KEY,d.token);const u=d.user||{};u.phone=u.phone||phone;u.roleMode=u.roleMode||u.role_mode||'both';currentUser=u;setAuthMessage('लॉगिन सफल।',true);setAuthMode('login',true);updateUserUI(u);requestPushRegistration();refreshProfile();show('home')}
+async function refreshProfile(){if(!getToken()||!apiReady())return;requestPushRegistration();try{const d=await apiRequest('/api/me');updateUserUI(d.user||{});await refreshVerificationStatus();await refreshReferrals();}catch(e){if(/session|login required/i.test(e.message)){localStorage.removeItem(TOKEN_KEY);updateUserUI(null);show('account');setAuthMessage('सेशन खत्म हो गया है। दोबारा लॉगिन करें।');}}}
+async function refreshVerificationStatus(){if(!getToken()||!apiReady())return;const box=document.getElementById('verificationStatus');try{const d=await apiRequest('/api/driver-verification');const docs=d.documents||[];box.className=d.driverVerification==='approved'?'success':d.driverVerification==='rejected'?'warn':'status-line';box.textContent='ड्राइवर: '+verificationHindi(d.driverVerification||'not_submitted')+' · वेंडर: '+verificationHindi(d.vendorVerification||'not_submitted')+(docs.length?' · दस्तावेज़: '+docs.map(x=>({driving_licence:'ड्राइविंग लाइसेंस',vehicle_rc:'वाहन RC',aadhaar:'Aadhaar',vendor_aadhaar:'वेंडर Aadhaar',vendor_gst:'GST',vendor_pan:'बिज़नेस PAN'}[x.document_type]||x.document_type)+' ('+verificationHindi(x.status)+')').join(', '):'');}catch(e){box.className='status-line';box.textContent='स्थिति लोड नहीं हुई: '+e.message;}}
+async function refreshReferrals(){const card=document.getElementById('referralCard');if(!card)return;if(!getToken()||!apiReady()){card.classList.add('hidden');return;}card.classList.remove('hidden');try{const d=await apiRequest('/api/referrals');const code=d.referralCode||'—',successful=Number(d.successfulReferrals||0),pending=Number(d.pendingReferrals||0),next=d.nextMilestone;document.getElementById('myReferralCode').textContent=code;document.getElementById('refSuccessful').textContent=successful;document.getElementById('refPending').textContent=pending;let msg;if(successful>=50)msg='🎉 आपने 50 सफल रेफरल पूरे कर लिए हैं। कुल 3 महीने की फ्री सदस्यता का रिवॉर्ड लागू होना चाहिए।';else if(successful>=15)msg='बहुत बढ़िया! 15 सफल रेफरल पर 1 महीना फ्री सदस्यता का रिवॉर्ड। अगले लक्ष्य 50 सफल रेफरल हैं — अभी '+(50-successful)+' बाकी।';else msg='15 सफल रेफरल पर 1 महीना फ्री सदस्यता पाने के लिए अभी '+(15-successful)+' सफल रेफरल बाकी हैं।';document.getElementById('refProgress').textContent=msg;}catch(e){document.getElementById('myReferralCode').textContent='उपलब्ध नहीं';document.getElementById('refProgress').textContent='रेफरल जानकारी अभी लोड नहीं हुई: '+e.message;}}
+function copyReferralCode(){const code=document.getElementById('myReferralCode')?.textContent||'';if(!code||code==='—'||code==='लोड हो रहा है…'){alert('Referral Code अभी उपलब्ध नहीं है।');return;}if(navigator.clipboard?.writeText){navigator.clipboard.writeText(code).then(()=>alert('Referral Code कॉपी हो गया: '+code)).catch(()=>alert('आपका Referral Code: '+code));}else alert('आपका Referral Code: '+code);}
+async function shareReferral(){const code=document.getElementById('myReferralCode')?.textContent||'';if(!code||code==='—'||code==='लोड हो रहा है…'){alert('पहले Referral Code लोड होने दें।');return;}const message='🚕 Gudiya Taxi Partner से जुड़ें!\nड्राइवर और ट्रैवल पार्टनर के लिए ड्यूटी और काम के अवसरों का भरोसेमंद प्लेटफॉर्म।\n\nमेरा Referral Code: '+code+'\nनया अकाउंट बनाते समय यह कोड डालें।\n\nऐप डाउनलोड करें: https://github.com/gudiyataxipartner/gudiya-taxi-partner/releases/download/latest/gudiya-taxi-partner.apk';if(navigator.share){try{await navigator.share({title:'Gudiya Taxi Partner',text:message});}catch(e){}}else if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(message);alert('Referral संदेश कॉपी हो गया। अब WhatsApp पर शेयर करें।');}catch(e){alert(message);}}else alert(message);}
+async function logoutApi(){const btn=document.getElementById('logoutBtn');btn.disabled=true;try{if(getToken())await apiRequest('/api/auth/logout',{method:'POST',body:'{}'});}catch(e){}finally{localStorage.removeItem(TOKEN_KEY);currentUser=null;updateUserUI(null);setAuthMode('login',true);btn.disabled=false;show('account');setAuthMessage('लॉगआउट हो गया।',true);}}
+const pages=['home','search','post','myduties','account','membership','vehicles'];
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function setAvailableVehicleDateDefaults(){
+  const field=document.getElementById('availableVehicleFrom');
+  if(field&&!field.value){
+    const local=new Date(Date.now()-new Date().getTimezoneOffset()*60000);
+    field.value=local.toISOString().slice(0,16);
+  }
+}
+function availableVehicleDateTime(value){
+  if(!value)return '—';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?String(value):date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+}
+function availableVehicleCard(v,isMine){
+  const id=String(v.id||'').replace(/\D/g,'');
+  const phone=String(v.owner_phone||'').replace(/\D/g,'').slice(-10);
+  const type=esc(v.vehicle_type||'गाड़ी');
+  const model=esc(v.vehicle_model||'');
+  const reg=esc(v.registration_number||'नहीं दिया');
+  const city=esc(v.city||'');
+  const seats=esc(v.seats||'—');
+  const from=availableVehicleDateTime(v.available_from);
+  const until=v.available_until?availableVehicleDateTime(v.available_until):'जब तक unavailable न करें';
+  const owner=esc(v.owner_name||'सदस्य');
+  let actions='';
+  if(isMine){
+    const next=v.status==='available'?'unavailable':'available';
+    const label=next==='available'?'फिर उपलब्ध करें':'Unavailable करें';
+    actions='<div class="row" style="margin-top:10px"><button class="btn outline" onclick="setAvailableVehicleStatus('+id+',&#39;'+next+'&#39;)">'+label+'</button><button class="btn" onclick="removeAvailableVehicle('+id+')">पोस्ट हटाएँ</button></div>';
+  }else if(phone){
+    actions='<a class="btn outline" style="display:inline-block;margin-top:10px;text-decoration:none" href="tel:'+phone+'">📞 '+phone+' पर संपर्क करें</a>';
+  }
+  return '<article class="card" style="margin-bottom:10px"><div class="itemtop"><h3 style="margin:0">'+type+(model?' · '+model:'')+'</h3><span class="pill">'+(v.status==='available'?'उपलब्ध':'Unavailable')+'</span></div><p>📍 '+city+' · '+seats+' सीटें</p><p>नंबर: '+reg+'</p><p>मालिक: '+owner+'</p><p>उपलब्ध: '+esc(from)+' से</p><p>उपलब्धता: '+esc(until)+' तक</p>'+(v.notes?'<p>'+esc(v.notes)+'</p>':'')+actions+'</article>';
+}
+async function loadAvailableVehicles(){
+  const list=document.getElementById('availableVehicleList');
+  const mine=document.getElementById('myAvailableVehicleList');
+  if(!list||!mine)return;
+  if(!getToken()||!apiReady()){
+    list.innerHTML='<div class="warn">उपलब्ध गाड़ियाँ देखने और पोस्ट करने के लिए पहले लॉगिन करें। <button class="btn outline" onclick="show(&#39;account&#39;)">लॉगिन करें</button></div>';
+    mine.innerHTML='<div class="card empty">लॉगिन करने के बाद आपकी गाड़ी की पोस्ट यहाँ दिखेगी।</div>';
+    return;
+  }
+  list.innerHTML='<div class="card empty">उपलब्ध गाड़ियाँ लोड हो रही हैं…</div>';
+  mine.innerHTML='<div class="card empty">आपकी पोस्ट लोड हो रही हैं…</div>';
+  try{
+    const results=await Promise.all([
+      apiRequest('/api/vehicles/available'),
+      apiRequest('/api/vehicles/available/mine')
+    ]);
+    const vehicles=results[0].vehicles||[];
+    const own=results[1].vehicles||[];
+    list.innerHTML=vehicles.length?vehicles.map(v=>availableVehicleCard(v,false)).join(''):'<div class="card empty">अभी कोई गाड़ी उपलब्ध नहीं है।</div>';
+    mine.innerHTML=own.length?own.map(v=>availableVehicleCard(v,true)).join(''):'<div class="card empty">आपने अभी कोई गाड़ी पोस्ट नहीं की है।</div>';
+  }catch(error){
+    list.innerHTML='<div class="warn">गाड़ियाँ लोड नहीं हुईं: '+esc(error.message)+'</div>';
+    mine.innerHTML='<div class="card empty">आपकी पोस्ट अभी लोड नहीं हो सकीं।</div>';
+  }
+}
+async function postAvailableVehicle(){
+  const button=document.getElementById('availableVehiclePostBtn');
+  const message=document.getElementById('availableVehicleMessage');
+  if(!getToken()||!apiReady()){alert('गाड़ी पोस्ट करने के लिए पहले लॉगिन करें।');show('account');return;}
+  const vehicleType=document.getElementById('availableVehicleType').value.trim();
+  const vehicleModel=document.getElementById('availableVehicleModel').value.trim();
+  const registrationNumber=document.getElementById('availableVehicleReg').value.trim();
+  const city=document.getElementById('availableVehicleCity').value.trim();
+  const seats=Number(document.getElementById('availableVehicleSeats').value||4);
+  const from=document.getElementById('availableVehicleFrom').value;
+  const until=document.getElementById('availableVehicleUntil').value;
+  const notes=document.getElementById('availableVehicleNotes').value.trim();
+  if(!vehicleType||!city||!from){alert('गाड़ी का प्रकार, शहर और उपलब्ध होने का समय भरें।');return;}
+  if(!Number.isInteger(seats)||seats<1||seats>50){alert('सीटों की संख्या 1 से 50 के बीच लिखें।');return;}
+  const availableFrom=new Date(from);
+  const availableUntil=until?new Date(until):null;
+  if(Number.isNaN(availableFrom.getTime())||(availableUntil&&Number.isNaN(availableUntil.getTime()))){alert('तारीख और समय सही चुनें।');return;}
+  if(availableUntil&&availableUntil<=availableFrom){alert('उपलब्धता समाप्ति का समय, शुरू होने के समय के बाद होना चाहिए।');return;}
+  const body={vehicleType,vehicleModel,registrationNumber,city,seats,availableFrom:availableFrom.toISOString(),availableUntil:availableUntil?availableUntil.toISOString():null,notes};
+  button.disabled=true;
+  button.textContent='गाड़ी पोस्ट हो रही है…';
+  try{
+    const result=await apiRequest('/api/vehicles/available',{method:'POST',body:JSON.stringify(body)});
+    message.textContent=result.message||'गाड़ी उपलब्ध पोस्ट हो गई।';
+    document.getElementById('availableVehicleModel').value='';
+    document.getElementById('availableVehicleReg').value='';
+    document.getElementById('availableVehicleNotes').value='';
+    await loadAvailableVehicles();
+  }catch(error){
+    message.textContent='गाड़ी पोस्ट नहीं हुई: '+error.message;
+  }finally{
+    button.disabled=false;
+    button.textContent='＋ गाड़ी उपलब्ध पोस्ट करें';
+  }
+}
+async function setAvailableVehicleStatus(id,status){
+  try{
+    const result=await apiRequest('/api/vehicles/available/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status})});
+    alert(result.message||'गाड़ी की स्थिति अपडेट हो गई।');
+    await loadAvailableVehicles();
+  }catch(error){alert('स्थिति अपडेट नहीं हुई: '+error.message);}
+}
+async function removeAvailableVehicle(id){
+  if(!confirm('क्या आप अपनी गाड़ी की यह पोस्ट हटाना चाहते हैं?'))return;
+  try{
+    const result=await apiRequest('/api/vehicles/available/'+encodeURIComponent(id),{method:'DELETE'});
+    alert(result.message||'पोस्ट हटा दी गई।');
+    await loadAvailableVehicles();
+  }catch(error){alert('पोस्ट नहीं हटाई गई: '+error.message);}
+}
+
+function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search')renderSearch();if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();}}window.scrollTo(0,0)}
+// Duties update through authenticated server-sent events; no 3-second polling.
+function refreshVisibleDutyFeed(){
+ if(document.hidden||!getToken()||!apiReady())return;
+ const search=document.getElementById('search');
+ const mine=document.getElementById('myduties');
+ if((!search||search.classList.contains('hidden'))&&(!mine||mine.classList.contains('hidden')))return;
+ if(window.__gudiyaDutyFeedRefreshTimer)clearTimeout(window.__gudiyaDutyFeedRefreshTimer);
+ const elapsed=Date.now()-(window.__gudiyaLastDutyFeedRefresh||0);
+ const wait=Math.max(400,5000-elapsed);
+ window.__gudiyaDutyFeedRefreshTimer=setTimeout(()=>{
+  window.__gudiyaDutyFeedRefreshTimer=null;
+  if(document.hidden||!getToken()||!apiReady())return;
+  const currentSearch=document.getElementById('search');
+  const currentMine=document.getElementById('myduties');
+  if(currentSearch&&!currentSearch.classList.contains('hidden')){
+   window.__gudiyaLastDutyFeedRefresh=Date.now();
+   renderSearch(true);
+  }else if(currentMine&&!currentMine.classList.contains('hidden')){
+   window.__gudiyaLastDutyFeedRefresh=Date.now();
+   renderMine(true);
+  }
+ },wait);
+}
+function connectDutyEvents(){
+ const token=getToken();
+ if(!token||!apiReady()){
+  if(window.__gudiyaEventController){window.__gudiyaEventController.abort();window.__gudiyaEventController=null;}
+  if(window.__gudiyaEventRetry){clearTimeout(window.__gudiyaEventRetry);window.__gudiyaEventRetry=null;}
+  window.__gudiyaEventToken='';return;
+ }
+ if(window.__gudiyaEventController&&window.__gudiyaEventToken===token)return;
+ if(window.__gudiyaEventController)window.__gudiyaEventController.abort();
+ if(window.__gudiyaEventRetry){clearTimeout(window.__gudiyaEventRetry);window.__gudiyaEventRetry=null;}
+ const controller=new AbortController();window.__gudiyaEventController=controller;window.__gudiyaEventToken=token;
+ fetch(API_BASE+'/api/duties/events',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal})
+  .then(async response=>{
+   if(!response.ok||!response.body)throw new Error('Live duty connection unavailable');
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+   while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let split;
+    while((split=buffer.indexOf('\n\n'))>=0){const event=buffer.slice(0,split);buffer=buffer.slice(split+2);const eventName=(event.match(/^event:\s*(.+)$/m)||[])[1]||'';
+    const dataText=event.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trim()).join('\n');
+    if(eventName==='duty-update'&&dataText){try{const payload=JSON.parse(dataText);if(payload&&payload.type==='duties-changed')refreshVisibleDutyFeed();}catch(e){}}}
+   }
+  })
+  .catch(()=>{})
+  .finally(()=>{if(window.__gudiyaEventController===controller){window.__gudiyaEventController=null;if(getToken()===token)window.__gudiyaEventRetry=setTimeout(()=>{window.__gudiyaEventRetry=null;connectDutyEvents()},5000);}});
+}
+document.addEventListener('visibilitychange',refreshVisibleDutyFeed);
+window.addEventListener('focus',refreshVisibleDutyFeed);
+const LOCAL_DUTIES_KEY='gudiyaTaxiPartnerLocalDutiesV1';
+let memoryLocalDuties=[];
+function getLocalDuties(){
+ try {
+  if(window.GudiyaNative && typeof window.GudiyaNative.getLocalDuties==='function'){
+   const raw=window.GudiyaNative.getLocalDuties();
+   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed)){memoryLocalDuties=parsed;return parsed;}}
+  }
+ } catch(e) {}
+ try {
+  const parsed=JSON.parse(localStorage.getItem(LOCAL_DUTIES_KEY)||'[]');
+  if(Array.isArray(parsed)){memoryLocalDuties=parsed;return parsed;}
+ } catch(e) {}
+ return Array.isArray(memoryLocalDuties)?memoryLocalDuties:[];
+}
+function saveLocalDuty(d){
+ const list=getLocalDuties();
+ list.unshift(d);
+ memoryLocalDuties=list;
+ const serialized=JSON.stringify(list);
+ try { if(window.GudiyaNative && typeof window.GudiyaNative.saveLocalDuties==='function') window.GudiyaNative.saveLocalDuties(serialized); } catch(e) {}
+ try { localStorage.setItem(LOCAL_DUTIES_KEY,serialized); } catch(e) {}
+}
+function dutyMessage(d){const from=d.pickupCity||d.pickup_city||'पिकअप',to=d.dropCity||d.drop_city||'ड्रॉप',pickupAddress=d.pickupAddress||d.pickup_address||from,dropAddress=d.dropAddress||d.drop_address||to,date=formatDutyDate(d.dutyDate||d.duty_date||''),time=formatDutyTime(d.dutyTime||d.duty_time||d.time||''),vehicle=d.vehicleType||d.vehicle_type||'गाड़ी',payout=d.payoutRupees??d.payout_rupees,role=d.rolePostedAs||d.role_posted_as||'—';return `Gudiya Taxi Partner — पूरी ड्यूटी जानकारी\nपिकअप शहर: ${from}\nपिकअप पता: ${pickupAddress}\nड्रॉप शहर: ${to}\nड्रॉप पता: ${dropAddress}\nतारीख: ${date}\nसमय: ${time}\nगाड़ी: ${vehicle}\nभूमिका: ${role}\nभुगतान: ${payout==null?'तय नहीं':'₹'+payout}\nअन्य जानकारी: ${String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp'?'—':(d.notes||d.notes_private||'—')}\nड्यूटी पोस्ट करने वाले: ${d.posterName||d.poster_name||'Gudiya Taxi Partner'}\nसंपर्क नंबर: ${d.posterPhone||d.poster_phone||'ऐप में देखें'}\n\n🚕 Gudiya Taxi Partner ऐप से जुड़ें!\nड्यूटी पोस्ट करें, नई ड्यूटी खोजें और ड्राइवर/ट्रैवल पार्टनर के साथ काम के अवसर साझा करें।\n\n📲 Gudiya Taxi Partner APK डाउनलोड करें:\nhttps://github.com/gudiyataxipartner/gudiya-taxi-partner/releases/download/latest/gudiya-taxi-partner.apk`} 
+function openPosterWhatsApp(id){const el=document.querySelector('[data-duty-id="'+CSS.escape(String(id))+'"]');if(!el)return;const phone=(el.dataset.posterPhone||'').replace(/\D/g,'');if(!phone){alert('पोस्ट करने वाले का WhatsApp नंबर उपलब्ध नहीं है।');return}const d=window.__gudiyaDuties?.[String(id)]||{};const msg=encodeURIComponent(dutyMessage(d));window.location.href='https://wa.me/91'+phone.slice(-10)+'?text='+msg}
+function shareDutyToNumber(id){const d=window.__gudiyaDuties?.[String(id)];if(!d){alert('ड्यूटी की जानकारी उपलब्ध नहीं है।');return}if(!d.detailsAvailable){alert('पूरी ड्यूटी जानकारी 10 मिनट पूरे होने के बाद ही WhatsApp पर साझा की जा सकेगी।');return}window.location.href='https://wa.me/?text='+encodeURIComponent(dutyMessage(d))}
+function callPoster(id){const el=document.querySelector('[data-duty-id="'+CSS.escape(String(id))+'"]');const phone=(el?.dataset.posterPhone||'').replace(/\D/g,'');if(!phone){alert('पोस्ट करने वाले का कॉल नंबर उपलब्ध नहीं है।');return}window.location.href='tel:+91'+phone.slice(-10)}
+function cleanWhatsAppPosterName(value,group){
+ let name=String(value||'').trim();
+ const groupName=String(group||'').trim();
+ if(groupName&&name.toLowerCase().startsWith(groupName.toLowerCase()))name=name.slice(groupName.length).replace(/^\s*(?:\(\s*\d+\s+messages?\s*\))?\s*[:：\-–]\s*/i,'');
+ name=name.replace(/^.*?\(\s*\d+\s+messages?\s*\)\s*[:：]\s*/i,'').replace(/^~\s*/,'').split(/\r?\n/)[0].replace(/\s*[·|]\s*\+?\d[\d\s-]{8,}\s*$/,'').trim();
+ if(/^\d+\s+messages?$/i.test(name)||/^whatsapp\s*$/i.test(name))return '';
+ return name;
+}
+
+function getRemoteAppMessage(key,fallback=''){const messages=window.__gudiyaRemoteMessages||{};const value=messages[key];return typeof value==='string'&&value.trim()?value.trim():fallback;}
+function formatDutyPostedAt(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value||'');return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(date)}
+function parseDutyDateInput(value){
+ const raw=String(value||'').trim();
+ const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ if(!m)return '';
+ const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]),check=new Date(Date.UTC(y,mo-1,d));
+ return check.getUTCFullYear()===y&&check.getUTCMonth()===mo-1&&check.getUTCDate()===d?raw:'';
+}
+function parseDutyTimeInput(value){
+ const m=String(value||'').trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+ return m?m[1]+':'+m[2]+':00':'';
+}
+function formatDutyDate(value){
+ const raw=String(value||'').trim();
+ const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ return m?m[3]+'/'+m[2]+'/'+m[1]:(raw||'तारीख तय नहीं');
+}
+function formatDutyTime(value){
+ const raw=String(value||'').trim();
+ const m=raw.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?/);
+ if(!m)return raw||'समय तय नहीं';
+ let hour=Number(m[1]);
+ if(hour<0||hour>23)return raw;
+ const ampm=hour>=12?'PM':'AM';
+ hour=hour%12;if(hour===0)hour=12;
+ return String(hour).padStart(2,'0')+':'+m[2]+' '+ampm;
+}
+
+function apiDutyCard(d){const from=d.pickupCity||d.pickup_city||'पिकअप',to=d.dropCity||d.drop_city||'ड्रॉप',isOwner=d.isOwner===true||d.is_owner===true,available=!!d.detailsAvailable||isOwner,payout=d.payoutRupees??d.payout_rupees,id=String(d.id||''),canAccept=!!getToken()&&apiReady()&&['driver','both'].includes(currentUser?.roleMode||currentUser?.role_mode)&&!isOwner&&!d.acceptedByMe&&d.status==='open'&&available&&/^\d+$/.test(id),phone=(d.posterPhone||d.poster_phone||''),isWhatsApp=String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp',ownerName=cleanWhatsAppPosterName(d.posterName||d.poster_name||d.sourcePosterName||d.source_poster_name||'',d.sourceGroup||d.source_group||''),sourceGroup='',createdAt=d.createdAt||d.created_at;let remaining=(d.isOwner===true||d.is_owner===true)?null:d.freeWindowSecondsRemaining;if(remaining!==null&&remaining!==undefined){remaining=Math.max(0,Math.ceil(Number(remaining)||0));}window.__gudiyaDuties=window.__gudiyaDuties||{};window.__gudiyaDuties[id]=d;const contact=isOwner?`<div class="success duty-contact" style="margin-top:10px">✅ यह आपकी पोस्ट की गई ड्यूटी है। आप पर 10 मिनट का लॉक लागू नहीं है।</div>`:!available?`<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" disabled>🔒 10 मिनट बाद कॉल</button><button class="btn" disabled>🔒 10 मिनट बाद WhatsApp</button></div>`:phone?`<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" onclick="callPoster('${esc(id)}')">📞 कॉल करें</button><button class="btn" onclick="openPosterWhatsApp('${esc(id)}')">🟢 ड्यूटी की जानकारी WhatsApp करें</button></div>`:`<div class="notice duty-contact" style="margin-top:10px">✅ 10 मिनट पूरे हो चुके हैं, लेकिन इस ड्यूटी के संदेश में संपर्क मोबाइल नंबर उपलब्ध नहीं है।</div>`;const accept=canAccept?'<button class="btn teal" style="margin-top:10px" onclick="acceptDuty(\''+esc(id)+'\',this)">✅ ड्यूटी स्वीकार करें</button>':'';const share=`<button class="btn outline" style="margin-top:8px" ${available?'':'disabled'} onclick="shareDutyToNumber('${esc(id)}')">${available?'↗️ पूरी ड्यूटी किसी भी WhatsApp नंबर पर शेयर करें':'🔒 10 मिनट बाद पूरी ड्यूटी WhatsApp पर शेयर करें'}</button>`;const timer=remaining!==null&&remaining!==undefined&&Number(remaining)>0?`<div class="notice duty-timer" data-remaining="${Math.max(0,Number(remaining)||0)}">🔒 पूरी जानकारी खुलने में समय: ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}</div>`:'';return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3><div class="route duty-address"><div><b>पिकअप:</b> ${available?esc(d.pickupAddress||d.pickup_address||from):esc(from)}<br><b>ड्रॉप:</b> ${available?esc(d.dropAddress||d.drop_address||to):esc(to)}</div></div><div class="meta"><span class="tag">${esc(d.vehicleType||d.vehicle_type||'गाड़ी')}</span><span class="tag">🚕 ${esc(({one_way:"ONE WAY",round_trip:"ROUND TRIP",local_booking:"LOCAL BOOKING"})[d.tripType||d.trip_type]||"ONE WAY")}</span><span class="tag">📅 ${esc(formatDutyDate(d.dutyDate||d.duty_date||''))}</span><span class="tag">🕒 ${esc(formatDutyTime(d.dutyTime||d.duty_time||d.time||''))}</span><span class="tag duty-payout">${payout==null?'भुगतान तय नहीं':'₹'+esc(Number(payout).toLocaleString('en-IN'))}</span><span class="tag">${esc(roleHindi(d.rolePostedAs||d.role_posted_as||'driver'))}</span><span class="tag">${esc(d.status==='booked'?'DUTY BOOKED':d.status||'open')}</span></div>${available?(isWhatsApp?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName||'नाम उपलब्ध नहीं')}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:`<div class="notice duty-notes">जानकारी: ${esc(d.notes||d.notes_private||'—')}</div>${ownerName?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName)}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:''}`):'<div class="notice">'+esc(getRemoteAppMessage('unpaidDutyLock','गैर-सदस्य के लिए पूरी जानकारी पहले 10 मिनट लॉक रहेगी। 10 मिनट बाद अपने-आप खुल जाएगी; सदस्य को पूरी जानकारी तुरंत दिखेगी।\n💳 पूरी जानकारी तुरंत पाने के लिए अपने अकाउंट को रिचार्ज करें।')).replace(/\n/g,'<br>')+'</div>'}${timer}<div class="notice">पोस्ट: ${esc(formatDutyPostedAt(d.createdAt||d.created_at||''))}</div>${contact}${accept}${share}${isOwner&&(d.status==='accepted'||d.status==='open')?`<button class="btn teal" style="margin-top:10px" onclick="markDutyBooked('${esc(id)}',this)">✅ DUTY BOOKED</button><div class="notice">फोन, WhatsApp या ऐप से बुकिंग पक्की होने पर यहाँ दबाकर DUTY BOOKED करें।</div>`:''}${d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':''}${isOwner&&d.status==='open'&&/^\d+$/.test(id)?`<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:''}${d.status==='cancelled'?'<div class="warn">यह ड्यूटी कैंसल हो चुकी है।</div>':''}${d.acceptedByMe?'<div class="success">आपने यह ड्यूटी स्वीकार की है।</div>':''}</article>`}
+function updateDutyTimers(){
+ document.querySelectorAll('.duty-timer[data-remaining]').forEach(el=>{
+  let n=Number(el.dataset.remaining||0);
+  if(n>0){
+   // Count down the server-provided duration; refresh the card when it expires.
+   n=Math.max(0,n-1);
+   el.dataset.remaining=String(n);
+   el.textContent=n>0?'🔒 पूरी जानकारी खुलने में समय: '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'🔓 10 मिनट पूरे। जानकारी अपडेट हो रही है…';
+   if(n===0){
+    el.dataset.remaining='-1';
+    const search=document.getElementById('search'),mine=document.getElementById('myduties');
+    if(search&&!search.classList.contains('hidden'))renderSearch();
+    else if(mine&&!mine.classList.contains('hidden'))renderMine();
+   }
+  }
+ });
+}
+setInterval(updateDutyTimers,1000);
+async function markDutyBooked(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या इस ड्यूटी की बुकिंग पक्की हो गई है? पुष्टि करने पर स्टेटस DUTY BOOKED हो जाएगा।'))return;btn.disabled=true;btn.textContent='स्टेटस अपडेट हो रहा है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/booked',{method:'POST',body:JSON.stringify({})});alert(data.message||'स्टेटस DUTY BOOKED कर दिया गया।');await renderMine();await renderSearch()}catch(e){alert(e.message||'स्टेटस अपडेट नहीं हो सका।');btn.disabled=false;btn.textContent='✅ DUTY BOOKED'}}
+async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी स्वीकार करना चाहते हैं? स्वीकार करने के बाद यह दूसरे ड्राइवरों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='ड्यूटी स्वीकार हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी स्वीकार हो गई।');await renderSearch();await renderMine()}catch(e){alert(e.message||'ड्यूटी स्वीकार नहीं हो सकी।');btn.disabled=false;btn.textContent='यह ड्यूटी स्वीकार करें';await renderSearch()}}
+
+function filterDutyResults(list){const date=document.getElementById('qdate')?.value||'',vehicle=document.getElementById('qvehicle')?.value||'';const patterns={sedan:/(sedan|सेडान|dzire|swift)/i,hatchback:/(hatchback|हैचबैक)/i,suv:/(suv|एसयूवी|xylo|tavera|ertiga)/i,innova:/(innova|इनोवा)/i,ertiga:/(ertiga|अर्टिगा)/i,dzire:/(dzire|swift|डिजायर)/i,tempo:/(tempo|traveller|टेम्पो)/i,other:/^(अन्य|other)$/i};return list.filter(d=>{const dd=d.dutyDate||d.duty_date||'',vv=String(d.vehicleType||d.vehicle_type||'');return (!date||String(dd).slice(0,10)===date)&&(!vehicle||(patterns[vehicle]?patterns[vehicle].test(vv):true))})}
+function clearDutySearch(){['qfrom','qto','qdate'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const v=document.getElementById('qvehicle');if(v)v.value='';renderSearch()}
+async function renderSearch(silent=false){const box=document.getElementById('searchResults'),btn=document.querySelector('#search .btn.teal');const from=(document.getElementById('qfrom')?.value||'').trim(),to=(document.getElementById('qto')?.value||'').trim();if(!getToken()||!apiReady()){const local=filterDutyResults(getLocalDuties().filter(d=>(!from||String(d.pickupCity).toLowerCase().includes(from.toLowerCase()))&&(!to||String(d.dropCity).toLowerCase().includes(to.toLowerCase()))));box.innerHTML=local.length?local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="card empty">इस फोन पर अभी कोई डेमो ड्यूटी नहीं मिली।</div>';return}if(silent&&window.__gudiyaSearchRefreshInFlight)return;if(silent)window.__gudiyaSearchRefreshInFlight=true;if(btn&&!silent){btn.disabled=true;btn.textContent='ड्यूटी खोजी जा रही है…'}if(!silent)box.innerHTML='<div class="card empty">ड्यूटी लोड हो रही है…</div>';try{const q=new URLSearchParams();if(from)q.set('pickup',from);if(to)q.set('drop',to);const date=document.getElementById('qdate')?.value||'',vehicle=document.getElementById('qvehicle')?.value||'';if(date)q.set('date',date);if(vehicle)q.set('vehicle',vehicle);const data=await apiRequest('/api/duties?'+q.toString());window.__gudiyaRemoteMessages=data.appMessages||window.__gudiyaRemoteMessages||{};const announcement=getRemoteAppMessage('announcement','');const announcementHtml=announcement?'<div class="notice remote-app-notice">'+esc(announcement).replace(/\n/g,'<br>')+'</div>':'';const filtered=filterDutyResults(data.duties||[]);box.innerHTML=announcementHtml+(filtered.length?filtered.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">इन फ़िल्टर के लिए अभी कोई ड्यूटी नहीं मिली। तारीख या गाड़ी बदलकर देखें।</div>');}catch(e){if(!silent){const local=filterDutyResults(getLocalDuties().filter(d=>(!from||String(d.pickupCity).toLowerCase().includes(from.toLowerCase()))&&(!to||String(d.dropCity).toLowerCase().includes(to.toLowerCase()))));box.innerHTML=local.length?'<div class="warn">सर्वर उपलब्ध नहीं; फोन में सेव डेमो ड्यूटी दिखाई जा रही हैं।</div>'+local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="warn">ड्यूटी खोजने में समस्या: '+esc(e.message)+'</div>'}}finally{if(silent)window.__gudiyaSearchRefreshInFlight=false;if(btn&&!silent){btn.disabled=false;btn.textContent='ड्यूटी खोजें'}}}
+async function renderMine(silent=false){
+ const box=document.getElementById('myDutyList');
+ if(!getToken()||!apiReady()){
+  const local=getLocalDuties();
+  box.innerHTML=local.length?local.map(d=>apiDutyCard({...d,isOwner:true,detailsAvailable:true,freeWindowSecondsRemaining:null})).join(''):'<div class="card empty">इस फोन पर अभी कोई ड्यूटी सेव नहीं है।</div>';
+  return;
+ }
+ if(window.__gudiyaMineRefreshInFlight){window.__gudiyaMineRefreshPending=true;return;}
+ window.__gudiyaMineRefreshInFlight=true;
+ if(!silent)box.innerHTML='<div class="card empty">आपकी ड्यूटी लोड हो रही है…</div>';
+ try{
+  const [mine,accepted]=await Promise.all([apiRequest('/api/duties/mine'),apiRequest('/api/duties/accepted')]);
+  const posted=(mine.duties||[]).map(d=>({...d,isOwner:(d.sourceType||d.source_type)!=='whatsapp',detailsAvailable:true,freeWindowSecondsRemaining:null}));
+  const taken=(accepted.duties||[]).map(d=>({...d,detailsAvailable:true,acceptedByMe:true}));
+  const isBooked=d=>String(d.status||'').trim().toLowerCase()==='booked';
+  const bookedById=new Map();
+  [...posted,...taken].filter(isBooked).forEach(d=>bookedById.set(String(d.id),d));
+  const booked=[...bookedById.values()];
+  const activePosted=posted.filter(d=>!isBooked(d));
+  const activeTaken=taken.filter(d=>!isBooked(d));
+  const hasAny=booked.length||activePosted.length||activeTaken.length;
+  box.innerHTML=hasAny?
+   '<h3>✅ Booked ड्यूटी</h3>'+(booked.length?booked.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई ड्यूटी Booked नहीं हुई है।</div>')+
+   '<h3>आपकी पोस्ट की गई ड्यूटी</h3>'+(activePosted.length?activePosted.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय पोस्ट की गई ड्यूटी नहीं है।</div>')+
+   '<h3>आपके द्वारा स्वीकार की गई ड्यूटी</h3>'+(activeTaken.length?activeTaken.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">अभी कोई सक्रिय स्वीकार की गई ड्यूटी नहीं है।</div>')
+   :'<div class="card empty">अभी कोई ड्यूटी पोस्ट या स्वीकार नहीं की गई है।</div>';
+ }catch(e){
+  const local=getLocalDuties();
+  box.innerHTML=local.length?'<div class="warn">सर्वर उपलब्ध नहीं; फोन में सेव डेमो ड्यूटी दिखाई जा रही हैं।</div>'+local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="warn">ड्यूटी लोड नहीं हुई: '+esc(e.message)+'</div>';
+ }finally{
+  window.__gudiyaMineRefreshInFlight=false;
+  if(window.__gudiyaMineRefreshPending){
+   window.__gudiyaMineRefreshPending=false;
+   refreshVisibleDutyFeed();
+  }
+ }
+}
+function resetDutyForm(){editingDutyId=null;['from','to','date','time','payout','notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const trip=document.getElementById('tripType');if(trip)trip.value='one_way';const btn=document.querySelector('#post button.btn.teal');if(btn)btn.textContent='＋　ड्यूटी पोस्ट करें';const title=document.querySelector('#post .headrow h2');if(title)title.textContent='ड्यूटी डालें'}
+async function editDuty(id){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady()){alert('अपनी ड्यूटी अपडेट करने के लिए लॉगिन और सर्वर कनेक्शन जरूरी है।');return}try{const data=await apiRequest('/api/duties/mine');const duty=(data.duties||[]).find(d=>String(d.id)===String(id));if(!duty)throw new Error('यह ड्यूटी आपकी पोस्ट की गई सूची में नहीं मिली।');if(duty.status!=='open')throw new Error('स्वीकार या बुक हो चुकी ड्यूटी अपडेट नहीं की जा सकती।');editingDutyId=String(id);document.getElementById('role').value=(duty.rolePostedAs||duty.role_posted_as)==='vendor'?'वेंडर':'ड्राइवर';document.getElementById('tripType').value=duty.tripType||duty.trip_type||'one_way';document.getElementById('from').value=duty.pickupCity||duty.pickup_city||'';document.getElementById('to').value=duty.dropCity||duty.drop_city||'';document.getElementById('vehicle').value=duty.vehicleType||duty.vehicle_type||'सेडान';document.getElementById('date').value=String(duty.dutyDate||duty.duty_date||'').slice(0,10);document.getElementById('time').value=String(duty.dutyTime||duty.duty_time||'').slice(0,5);const payout=duty.payoutRupees??duty.payout_rupees;document.getElementById('payout').value=payout==null?'':payout;document.getElementById('notes').value=duty.notes||duty.notes_private||'';const btn=document.querySelector('#post button.btn.teal');if(btn)btn.textContent='💾 बदलाव सेव करें';const title=document.querySelector('#post .headrow h2');if(title)title.textContent='ड्यूटी अपडेट करें';show('post');window.scrollTo(0,0)}catch(e){alert(e.message||'ड्यूटी की जानकारी लोड नहीं हुई।')}}
+async function cancelDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी कैंसल करना चाहते हैं? कैंसल होने के बाद यह दूसरे लोगों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='कैंसल हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/cancel',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी कैंसल हो गई।');await renderMine();await renderSearch()}catch(e){alert(e.message||'ड्यूटी कैंसल नहीं हो सकी।');btn.disabled=false;btn.textContent='✖ DUTY CANCEL'}}
+async function postDuty(){const btn=document.querySelector('#post button.btn.teal');if(btn.disabled)return;const from=document.getElementById('from').value.trim(),to=document.getElementById('to').value.trim();if(!from||!to){alert('कृपया पिकअप और ड्रॉप दोनों भरें।');return}const dateInput=document.getElementById('date').value,timeInput=document.getElementById('time').value,date=parseDutyDateInput(dateInput),time=parseDutyTimeInput(timeInput);if(!date||!time){alert('कृपया Calendar से ड्यूटी की तारीख और Clock से समय चुनें।');return}const roleValue=document.getElementById('role').value,role=roleValue==='ड्राइवर'?'driver':'vendor',vehicle=document.getElementById('vehicle').value,tripType=document.getElementById('tripType').value,payout=document.getElementById('payout').value,notes=document.getElementById('notes').value;if(payout!==''&&(!Number.isFinite(Number(payout))||Number(payout)<0)){alert('भुगतान की रकम सही लिखें।');return}const body={pickupCity:from,dropCity:to,rolePostedAs:role,vehicleType:vehicle,tripType,dutyDate:date,dutyTime:time,payoutRupees:payout===''?null:Number(payout),notes};const duty={id:'local-'+Date.now(),...body,status:'demo-local',detailsAvailable:true,createdAt:new Date().toLocaleString('hi-IN')};btn.disabled=true;btn.textContent=editingDutyId?'बदलाव सेव हो रहे हैं…':'ड्यूटी सेव हो रही है…';try{if(getToken()&&apiReady()){try{if(editingDutyId){const data=await apiRequest('/api/duties/'+encodeURIComponent(editingDutyId),{method:'PUT',body:JSON.stringify(body)});alert(data.message||'ड्यूटी अपडेट हो गई।');resetDutyForm();show('myduties');return}await apiRequest('/api/duties',{method:'POST',body:JSON.stringify(body)});resetDutyForm();alert('ड्यूटी सर्वर पर सेव हो गई।');show('myduties');return}catch(serverError){alert((editingDutyId?'ड्यूटी अपडेट नहीं हो सकी: ':'ड्यूटी सर्वर पर पोस्ट नहीं हुई: ')+(serverError.message||'कृपया इंटरनेट/API जाँचकर फिर प्रयास करें।')+' आपके भरे हुए विवरण फॉर्म में सुरक्षित हैं।');return}}if(editingDutyId){alert('ड्यूटी अपडेट करने के लिए सर्वर पर लॉगिन जरूरी है।');return}saveLocalDuty(duty);resetDutyForm();alert('ड्यूटी इस फोन में सेव हो गई। यह अभी सर्वर पर पोस्ट नहीं हुई है; इंटरनेट/API उपलब्ध होने पर सर्वर पर पोस्ट करें।');show('myduties')}finally{btn.disabled=false;if(btn)btn.textContent=editingDutyId?'💾 बदलाव सेव करें':'＋　ड्यूटी पोस्ट करें'}}
+function updateVerificationForm(){const role=currentUser&&(currentUser.roleMode||currentUser.role_mode)||'driver';const sel=document.getElementById('verifyCategory');if(!sel)return;const opts=[];if(['driver','both'].includes(role))opts.push(['driver','ड्राइवर सत्यापन']);if(['vendor','both'].includes(role))opts.push(['vendor','वेंडर सत्यापन']);if(role==='both')opts.push(['both','ड्राइवर + वेंडर — सभी दस्तावेज़']);const current=sel.value;sel.innerHTML=opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('');if(opts.some(o=>o[0]===current))sel.value=current;else if(opts.length)sel.value=opts[0][0];document.getElementById('driverDocs').classList.toggle('hidden',!['driver','both'].includes(sel.value));document.getElementById('vendorDocs').classList.toggle('hidden',!['vendor','both'].includes(sel.value));}
+async function submitVerification(){const btn=document.getElementById('verifySubmitBtn'),status=document.getElementById('verificationStatus');if(btn.disabled)return;const category=document.getElementById('verifyCategory').value;let fields=category==='driver'?[['aadhaar','aadhaarFile',true],['driving_licence','licenseFile',true],['vehicle_rc','rcFile',true]]:category==='vendor'?[['vendor_aadhaar','vendorAadhaarFile',true]]:[['aadhaar','aadhaarFile',true],['driving_licence','licenseFile',true],['vehicle_rc','rcFile',true],['vendor_aadhaar','vendorAadhaarFile',true]];const docs=[];for(const [type,id,required] of fields){const f=document.getElementById(id).files[0];if(!f){if(required){status.className='warn';status.textContent='सभी जरूरी दस्तावेज़ चुनें।';return}continue}if(!['application/pdf','image/jpeg','image/png'].includes(f.type)||f.size>4*1024*1024){status.className='warn';status.textContent='हर दस्तावेज़ PDF/JPG/PNG और 4 MB से छोटा होना चाहिए।';return}const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('फाइल पढ़ी नहीं जा सकी'));r.readAsDataURL(f)});docs.push({documentType:type,fileName:f.name,mimeType:f.type,dataBase64:data})}btn.disabled=true;btn.textContent='दस्तावेज़ जमा हो रहे हैं…';try{const d=await apiRequest('/api/driver-verification',{method:'POST',body:JSON.stringify({category,documents:docs})});status.className='success';status.textContent=(category==='both'?'ड्राइवर + वेंडर':category==='driver'?'ड्राइवर':'वेंडर')+' दस्तावेज़ जमा हो गए। स्थिति: '+verificationHindi(d.verification||'pending')+'.';if(currentUser){if(category==='driver'||category==='both')currentUser.driverVerification='pending';if(category==='vendor'||category==='both')currentUser.vendorVerification='pending';updateUserUI(currentUser)}await refreshVerificationStatus()}catch(e){status.className='warn';status.textContent='दस्तावेज़ जमा नहीं हुए: '+e.message}finally{btn.disabled=false;btn.textContent='सत्यापन के लिए जमा करें'}}
+(function setButtonFeedback(){document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),180)})})();
+
+let selectedUpiPlan=1;function startUpiPayment(months=1){if(window.__gudiyaPaymentPending){alert('आपका भुगतान पहले से Admin के पास Pending है। कृपया सत्यापन पूरा होने तक दूसरा भुगतान न करें।');return}if(!getToken()){alert('पहले अकाउंट में लॉगिन करें।');show('account');return}selectedUpiPlan=Number(months);const amount={1:51,3:151,6:301}[selectedUpiPlan];if(!amount){alert('प्लान सही नहीं है।');return}const form=document.getElementById('upiPaymentForm');form.classList.remove('hidden');document.getElementById('upiUtr').value='';document.getElementById('upiAmountLabel').textContent=(selectedUpiPlan===1?'1 महीना':selectedUpiPlan===3?'3 महीने':'6 महीने')+' का प्लान — ₹'+amount;const qrAmount=document.getElementById('upiQrAmount');if(qrAmount)qrAmount.textContent='₹'+amount;const params=new URLSearchParams({pa:'BHARATPE2Q0G0U8Z8L34528@unitype',pn:'BharatPe Merchant',cu:'INR',tn:'Pay To BharatPe Merchant'});document.getElementById('upiPayLink').href='upi://pay?'+params.toString();const box=document.getElementById('paymentMessage');box.className='warn';box.textContent='UPI ऐप में BharatPe Merchant चुनें और ठीक ₹'+amount+' भरकर भुगतान करें। QR से भी यही भुगतान कर सकते हैं। सफल भुगतान के बाद UTR / Transaction ID जमा करें। Admin पुष्टि के बाद ही membership active होगी।';form.scrollIntoView({behavior:'smooth',block:'start'});}async function submitUpiPayment(){const btn=document.getElementById('submitUpiBtn'),box=document.getElementById('paymentMessage'),utr=document.getElementById('upiUtr').value.trim();if(!getToken()){box.className='warn';box.textContent='पहले लॉगिन करें।';return}if(!/^[A-Za-z0-9-]{8,40}$/.test(utr)){box.className='warn';box.textContent='सही UTR / Transaction ID डालें (8–40 अक्षर/अंक)।';return}btn.disabled=true;btn.textContent='जानकारी जमा हो रही है…';try{const d=await apiRequest('/api/membership/payments',{method:'POST',body:JSON.stringify({months:selectedUpiPlan,utr})});box.className='success';box.textContent=d.message||'भुगतान की जानकारी जमा हो गई। Admin सत्यापन के बाद membership सक्रिय होगी।';document.getElementById('upiUtr').value='';await refreshMembership();}catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;}finally{btn.disabled=false;btn.textContent='भुगतान की जानकारी जमा करें';}}
+async function refreshMembership(){if(!getToken()||!apiReady())return;const box=document.getElementById('paymentMessage');try{const d=await apiRequest('/api/membership');if(!box)return;const request=d.paymentRequest||null;window.__gudiyaPaymentPending=request?.status==='pending';document.querySelectorAll('#membership .membership-option button').forEach(button=>{button.disabled=!!window.__gudiyaPaymentPending});if(request?.status==='pending'){document.getElementById('upiPaymentForm')?.classList.add('hidden');box.className='warn';box.textContent=(d.active?'आपकी वर्तमान सदस्यता सक्रिय है। ':'')+'आपका ₹'+request.amount_rupees+' का UPI भुगतान अनुरोध Pending है। Admin बैंक/UPI में UTR सत्यापित करेगा। पुष्टि होने तक दूसरा भुगतान न करें।';return;}if(d.active){const manualPaid=String(d.adminOverride?.status||'').toLowerCase()==='paid'||String(d.subscription?.provider||'').toLowerCase()==='admin_extension';box.className='success';box.textContent=manualPaid?'MANUAL PAID · Admin ने आपकी सदस्यता 30 दिनों के लिए सक्रिय की है।':'आपकी '+(d.subscription?.amount_rupees||'चुनी गई')+' रुपये की सदस्यता सक्रिय है।';return;}if(request?.status==='rejected'){box.className='warn';box.textContent='पिछला UPI भुगतान अनुरोध अस्वीकार हुआ। '+(request.admin_note?'Admin note: '+request.admin_note:'कृपया UTR और भुगतान विवरण जाँचकर दोबारा प्रयास करें।');return;}box.className='warn';box.textContent='सदस्यता सक्रिय नहीं है। BharatPe UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';}catch(e){if(box){box.className='warn';box.textContent='सदस्यता स्थिति लोड नहीं हुई: '+e.message}}}
+(function init(){['authName','authPhone','authPassword','qfrom','qto','from','to','date','time','payout','notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMode('login',false);apiStatus();if(getToken()&&apiReady())refreshProfile();else updateUserUI(null);})();
+</script>
+</body></html>
