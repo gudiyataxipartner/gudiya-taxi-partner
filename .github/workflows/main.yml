@@ -915,6 +915,184 @@ jobs:
           grep -Fq "gudiyaPushForegroundRegistration" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
 
+      - name: Enable remote screen updates and remove Home profile button
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re
+          import os
+
+          root = Path("app-source/GudiyaTaxiPartner")
+          assets = root / "app/src/main/assets"
+          html_path = assets / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+
+          # Remove the forced update overlay so future server-side screen changes
+          # never block users behind an APK-version gate.
+          html, gate_count = re.subn(r'<style>\s*#gudiyaUpdateGate[\s\S]*?</script>\s*', '', html, count=1)
+          if gate_count != 1 or "gudiyaUpdateGate" in html:
+              raise SystemExit("Could not safely remove the forced app-update gate.")
+
+          # Remove only the requested Home hero button. Keep the Account tab and
+          # all account/login/logout functionality inside the Account page.
+          home_button = r'\s*<div style="margin-top:12px"><button id="homeAccountBtn"[^>]*>.*?</button></div>'
+          html, home_count = re.subn(home_button, '', html, count=1, flags=re.S)
+          if home_count != 1 or 'id="homeAccountBtn"' in html:
+              raise SystemExit("Home profile/logout button removal target was not found exactly once.")
+          if 'data-page="account"' not in html or 'id="account"' not in html:
+              raise SystemExit("Account navigation/page was unexpectedly changed.")
+          html_path.write_text(html, encoding="utf-8")
+
+          # One-time WebView bootstrap: load the latest UI from GitHub while the
+          # document keeps its existing file:// origin, preserving app localStorage
+          # and the existing GudiyaNative bridge. Use the bundled screen offline.
+          bootstrap = r"""<!doctype html>
+          <html lang="hi">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+          <meta name="theme-color" content="#092b3a">
+          <title>Gudiya Taxi Partner</title>
+          <style>
+          html,body{margin:0;width:100%;height:100%;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f2f7fb;color:#102c43}
+          body{display:grid;place-items:center;padding:24px;box-sizing:border-box}
+          .loading{max-width:360px;text-align:center;background:white;border-radius:20px;padding:24px;box-shadow:0 8px 24px #082b4318}
+          </style>
+          </head>
+          <body>
+          <div class="loading">Gudiya Taxi Partner खुल रहा है…</div>
+          <script>
+          (async function(){
+            const remoteRoot='https://raw.githubusercontent.com/gudiyataxipartner/gudiya-taxi-partner/main/remote-app/';
+            const remoteUrl=remoteRoot+'index.html?v='+Date.now();
+            try{
+              const response=await fetch(remoteUrl,{cache:'no-store'});
+              if(!response.ok)throw new Error('Remote screen HTTP '+response.status);
+              let page=await response.text();
+              if(!page.includes('const API_BASE')||!page.includes('data-page="account"'))throw new Error('Remote screen validation failed');
+              page=page.replace(/<head\b[^>]*>/i,function(head){return head+'\n<base href="'+remoteRoot+'">';});
+              document.open();
+              document.write(page);
+              document.close();
+            }catch(error){
+              console.warn('Remote screen unavailable; using bundled fallback.',error);
+              window.location.replace('file:///android_asset/index.html');
+            }
+          })();
+          </script>
+          </body>
+          </html>
+          """
+          (assets / "bootstrap.html").write_text(bootstrap, encoding="utf-8")
+
+          # The WebView continues to expose the existing native FCM bridge.
+          activity = root / "app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          java = activity.read_text(encoding="utf-8")
+          old_load = 'webView.loadUrl("file:///android_asset/index.html");'
+          new_load = 'webView.loadUrl("file:///android_asset/bootstrap.html");'
+          if old_load in java:
+              java = java.replace(old_load, new_load, 1)
+          elif new_load not in java:
+              raise SystemExit("MainActivity WebView load target missing.")
+          java = java.replace("        checkForAppUpdate();\n", "", 1)
+          if "checkForAppUpdate();" in java or new_load not in java:
+              raise SystemExit("Automatic native APK update prompt could not be disabled.")
+          activity.write_text(java, encoding="utf-8")
+
+          # Make this one-time bootstrap build newer than the currently published
+          # 1.3.14 / code 36 APK. No future push build/release will be automatic.
+          gradle = root / "app/build.gradle.kts"
+          build = gradle.read_text(encoding="utf-8")
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 37", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.15"', build, count=1)
+          if c1 != 1 or c2 != 1:
+              raise SystemExit("Could not set the one-time remote-bootstrap APK version.")
+          gradle.write_text(build, encoding="utf-8")
+
+          config = assets / "config.js"
+          config_text = config.read_text(encoding="utf-8")
+          config_lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION")]
+          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.15';\n", encoding="utf-8")
+
+          # Publish the fully patched current screen as the live remote screen.
+          remote_dir = Path("remote-app")
+          remote_dir.mkdir(exist_ok=True)
+          (remote_dir / "index.html").write_text(html, encoding="utf-8")
+          (remote_dir / "config.js").write_text(config.read_text(encoding="utf-8"), encoding="utf-8")
+
+          # Update the source ZIP minimally: only Home button, bootstrap entry,
+          # and WebView entry point. Leave the existing audit patches in the
+          # workflow so they still apply cleanly on a future manual native build.
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          tmp_archive = archive.with_suffix(".zip.tmp")
+          with ZipFile(archive, "r") as source, ZipFile(tmp_archive, "w", ZIP_DEFLATED) as target:
+              names = source.namelist()
+              html_entries = [name for name in names if name.endswith("/app/src/main/assets/index.html")]
+              java_entries = [name for name in names if name.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java")]
+              if len(html_entries) != 1 or len(java_entries) != 1:
+                  raise SystemExit("Could not uniquely locate source ZIP WebView files.")
+              html_entry, java_entry = html_entries[0], java_entries[0]
+              asset_dir = html_entry.rsplit("/", 1)[0]
+              for item in source.infolist():
+                  data = source.read(item.filename)
+                  if item.filename == html_entry:
+                      original = data.decode("utf-8")
+                      original, removed = re.subn(home_button, '', original, count=1, flags=re.S)
+                      if removed != 1 or 'id="homeAccountBtn"' in original:
+                          raise SystemExit("Could not remove Home button from offline fallback source.")
+                      data = original.encode("utf-8")
+                  elif item.filename == java_entry:
+                      original = data.decode("utf-8")
+                      if old_load in original:
+                          original = original.replace(old_load, new_load, 1)
+                      elif new_load not in original:
+                          raise SystemExit("Could not patch source ZIP MainActivity.")
+                      original = original.replace("        checkForAppUpdate();\n", "", 1)
+                      if "checkForAppUpdate();" in original:
+                          raise SystemExit("Source ZIP still enables native update prompts.")
+                      data = original.encode("utf-8")
+                  target.writestr(item, data)
+              target.writestr(asset_dir + "/bootstrap.html", bootstrap.encode("utf-8"))
+          tmp_archive.replace(archive)
+
+          # Validate the final screen and its inline JavaScript.
+          if 'id="homeAccountBtn"' in html or 'gudiyaUpdateGate' in html:
+              raise SystemExit("Home button or update gate remains in remote HTML.")
+          if 'data-page="account"' not in html or 'id="account"' not in html:
+              raise SystemExit("Account tab/page disappeared during migration.")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S|re.I)
+          Path("/tmp/gudiya-remote-ui.js").write_text("\n".join(scripts), encoding="utf-8")
+          print("Remote UI prepared; Home hero button removed; Account tab preserved; update gates disabled.")
+          PY
+          node --check /tmp/gudiya-remote-ui.js
+          test -s remote-app/index.html
+          test -s remote-app/config.js
+          grep -Fq 'webView.loadUrl("file:///android_asset/bootstrap.html");' app-source/GudiyaTaxiPartner/app/src/main/java/com/gudiyataxipartner/MainActivity.java
+          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.15';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq 'id="account"' remote-app/index.html
+          if grep -Fq 'id="homeAccountBtn"' remote-app/index.html; then echo "Home button is still present"; exit 1; fi
+
+      - name: Publish remote screen before building the bootstrap APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add remote-app/index.html remote-app/config.js
+          git commit -m "Publish remotely updateable Gudiya User App screen" || true
+          git push origin HEAD:main
+          curl -fsS -D /tmp/gudiya-remote-headers.txt -o /tmp/gudiya-remote-screen.html "https://raw.githubusercontent.com/gudiyataxipartner/gudiya-taxi-partner/main/remote-app/index.html?check=$(date +%s)"
+          grep -Fq 'data-page="account"' /tmp/gudiya-remote-screen.html
+          if grep -Fq 'id="homeAccountBtn"' /tmp/gudiya-remote-screen.html; then echo "Remote GitHub screen still contains Home profile button"; exit 1; fi
+          grep -Eiq '^access-control-allow-origin: \*' /tmp/gudiya-remote-headers.txt || {
+            echo "Remote screen host does not allow the Android WebView's cross-origin fetch."
+            cat /tmp/gudiya-remote-headers.txt
+            exit 1
+          }
+
       - name: Prepare stable signing key
         shell: bash
         env:
@@ -960,7 +1138,7 @@ jobs:
           test -n "$AAPT" || (echo "Missing aapt"; exit 1)
           test -n "$APKSIGNER" || (echo "Missing apksigner"; exit 1)
           BADGING="$("$AAPT" dump badging gudiya-taxi-partner.apk)"
-          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='36' versionName='1.3.14'" >/dev/null || {
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='37' versionName='1.3.15'" >/dev/null || {
             echo "ERROR: User APK package/version metadata mismatch."
             echo "$BADGING" | head -5
             exit 1
@@ -995,3 +1173,36 @@ jobs:
           make_latest: true
           draft: false
           prerelease: false
+
+      - name: Save remote bootstrap source and stop automatic APK releases
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          workflow = Path(".github/workflows/main.yml")
+          text = workflow.read_text(encoding="utf-8")
+          old = '''on:
+            workflow_dispatch:
+            push:
+              branches: ["main"]
+              paths:
+                - "Gudiya-Taxi-Partner-New-Project.zip"
+                - ".github/workflows/main.yml"
+          '''
+          new = '''on:
+            workflow_dispatch:
+          '''
+          if old not in text:
+              raise SystemExit("Could not safely disable automatic push-triggered APK builds.")
+          workflow.write_text(text.replace(old, new, 1), encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/main.yml Gudiya-Taxi-Partner-New-Project.zip
+          git rm -f .github/workflows/export-source.yml || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Enable remote User App screen updates without APK rebuilds"
+            git push origin HEAD:main
+          fi
