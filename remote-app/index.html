@@ -73,7 +73,7 @@
    <button id="authSubmitBtn" class="btn teal" onclick="submitAuth()">लॉगिन करें</button><div id="authMessage" class="status-line" aria-live="polite">लॉगिन या नया अकाउंट बनाने के लिए जानकारी भरें।</div>
   </div>
   <div id="verificationCard" class="card hidden"><h3 style="margin-top:0">ड्राइवर / वेंडर सत्यापन</h3><p class="notice">ड्राइवर के लिए Aadhaar, ड्राइविंग लाइसेंस और वाहन RC अनिवार्य हैं। वेंडर के लिए Aadhaar अनिवार्य है। ड्राइवर + वेंडर अकाउंट में चारों दस्तावेज़ जमा करें। PDF/JPG/PNG, प्रत्येक अधिकतम 4 MB।</p>
-   <div id="verificationSubmissionForm">
+   <div id="verificationSubmissionForm" class="hidden">
    <div class="field"><label>किसका सत्यापन करना है?</label><select id="verifyCategory" onchange="updateVerificationForm()"><option value="driver">ड्राइवर सत्यापन</option><option value="vendor">वेंडर सत्यापन</option></select></div>
    <div id="driverDocs"><div class="field"><label>ड्राइविंग लाइसेंस (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="licenseFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
    <div class="field"><label>वाहन RC (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="rcFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
