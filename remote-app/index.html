@@ -178,11 +178,25 @@ function updateVerificationCardVisibility(data){
  const card=document.getElementById('verificationCard');
  if(!card)return;
  const signed=!!getToken()&&!!currentUser;
- const role=String(data?.roleMode??data?.role_mode??currentUser?.roleMode??currentUser?.role_mode??'driver').toLowerCase();
- const driver=String(data?.driverVerification??data?.driver_verification??currentUser?.driverVerification??currentUser?.driver_verification??'').toLowerCase();
- const vendor=String(data?.vendorVerification??data?.vendor_verification??currentUser?.vendorVerification??currentUser?.vendor_verification??'').toLowerCase();
- const complete=role==='driver'?driver==='approved':role==='vendor'?vendor==='approved':role==='both'?driver==='approved'&&vendor==='approved':false;
- card.classList.toggle('hidden',!signed||complete);
+ const role=String(data?.roleMode??data?.role_mode??currentUser?.roleMode??currentUser?.role_mode??'').trim().toLowerCase();
+ const roleKey=role.replace(/[^a-z]/g,'');
+ const driverStatus=String(data?.driverVerification??data?.driver_verification??currentUser?.driverVerification??currentUser?.driver_verification??'').trim().toLowerCase();
+ const vendorStatus=String(data?.vendorVerification??data?.vendor_verification??currentUser?.vendorVerification??currentUser?.vendor_verification??'').trim().toLowerCase();
+ const docs=Array.isArray(data?.documents)?data.documents:[];
+ const docApproved=type=>docs.some(d=>String(d.document_type||d.documentType||'').toLowerCase()===type&&String(d.status||'').trim().toLowerCase()==='approved');
+ const driverApproved=driverStatus==='approved'||(['aadhaar','driving_licence','vehicle_rc'].every(docApproved));
+ const vendorApproved=vendorStatus==='approved'||docApproved('vendor_aadhaar');
+ const isBoth=roleKey==='both'||(roleKey.includes('driver')&&roleKey.includes('vendor'));
+ const isDriver=roleKey==='driver'||(roleKey.includes('driver')&&!roleKey.includes('vendor'));
+ const isVendor=roleKey==='vendor'||(roleKey.includes('vendor')&&!roleKey.includes('driver'));
+ const bothApproved=driverApproved&&vendorApproved;
+ const complete=bothApproved||(isDriver&&driverApproved)||(isVendor&&vendorApproved);
+ const hide=!signed||complete;
+ card.classList.toggle('hidden',hide);
+ card.hidden=hide;
+ if(hide)card.style.setProperty('display','none','important');
+ else card.style.removeProperty('display');
+ card.setAttribute('aria-hidden',hide?'true':'false');
 }
 function updateUserUI(u){currentUser=u||null;const signed=!!getToken()&&!!currentUser;const homeAccountBtn=document.getElementById('homeAccountBtn');if(homeAccountBtn)homeAccountBtn.textContent=signed?'👤 प्रोफाइल / लॉगआउट':'👤 लॉगिन / रजिस्टर';document.getElementById('signedInSummary').classList.toggle('hidden',!signed);if(signed){document.getElementById('accountMembershipStatusValue').textContent='स्थिति जाँची जा रही है…';document.getElementById('accountMembershipStatusNote').textContent='सदस्यता की जानकारी लोड हो रही है।';}document.getElementById('authCard').classList.toggle('hidden',signed);updateVerificationCardVisibility(u);document.getElementById('logoutBtn').classList.toggle('hidden',!signed);const greet=document.getElementById('homeGreeting'),sub=document.getElementById('homeSubGreeting'),details=document.getElementById('homeProfileDetails'),homeDetails=document.getElementById('homeProfileDetailsHome');sub.textContent='हर साथी की अपनी पहचान, हर रिश्ते में विश्वास — यही है Gudiya Taxi Partner की खास बात।';if(signed){greet.textContent='प्रिय '+(u.name||'यूज़र')+' जी, Gudiya Taxi Partner में आपका हार्दिक स्वागत है!';document.getElementById('signedInUserDetails').textContent='नाम: '+(u.name||'—')+' · संपर्क: '+(u.phone||'—');details.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';if(homeDetails)homeDetails.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';}else{const signedDetails=document.getElementById('signedInUserDetails');if(signedDetails)signedDetails.textContent='';greet.textContent='Gudiya Taxi Partner में आपका स्वागत है!';details.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';if(homeDetails)homeDetails.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';}const role=u&&(u.roleMode||u.role_mode);if(role&&document.getElementById('role'))document.getElementById('role').value=role==='vendor'?'वेंडर':'ड्राइवर';updateVerificationForm();connectDutyEvents();}
 function verificationHindi(s){return ({not_submitted:'दस्तावेज़ जमा नहीं',pending:'जाँच जारी',approved:'सत्यापित',rejected:'फिर से दस्तावेज़ जमा करें'})[s]||s}
