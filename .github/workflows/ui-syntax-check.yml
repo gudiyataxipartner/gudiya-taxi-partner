@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/marketplace-safety-dec-2026
+      - hotfix/restore-full-remote-user-screen-20261204
     paths:
       - "remote-app/index.html"
       - ".github/workflows/ui-syntax-check.yml"
