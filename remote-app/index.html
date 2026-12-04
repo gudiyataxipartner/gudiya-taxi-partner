@@ -451,8 +451,14 @@ async function openMemberReport(userId,dutyId){
 }
 async function viewDutyHistory(id){
  if(!/^\d+$/.test(String(id||'')))return;
- try{const d=await apiRequest('/api/duties/'+id+'/history');const rows=d.history||[];const lines=rows.map(x=>new Date(x.created_at).toLocaleString('en-IN')+' · '+x.event_type).join('\n');alert('Duty History #GTP-'+id+'\n\n'+(lines||'अभी इतिहास उपलब्ध नहीं है।'));}
- catch(e){alert('Duty History नहीं खुली: '+e.message);}
+ try{
+  const d=await apiRequest('/api/duties/'+id+'/history'),rows=d.history||[];
+  const lines=rows.map(x=>{
+   const actor=x.actor_user_id?'User #'+x.actor_user_id:'System';
+   return new Date(x.created_at).toLocaleString('en-IN')+' · '+x.event_type+' · '+actor+'\nOld: '+JSON.stringify(x.old_values||{})+'\nNew: '+JSON.stringify(x.new_values||{});
+  }).join('\n\n');
+  alert('Duty History #GTP-'+id+'\n\n'+(lines||'अभी इतिहास उपलब्ध नहीं है।'));
+ }catch(e){alert('Duty History नहीं खुली: '+e.message);}
 }
 async function submitPrivacyRequest(){
  if(!getToken())return;
