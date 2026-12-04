@@ -469,7 +469,7 @@ function apiDutyCard(d){
  const contact=isOwner
   ? '<div class="success duty-contact" style="margin-top:10px">✅ यह आपकी पोस्ट की गई ड्यूटी है।</div>'
   : summaryOnly
-   ? '<div class="warn duty-contact" style="margin-top:10px">🔒 Contact detail membership users ke liye available hai.</div>'
+   ? '<div class="warn duty-contact" style="margin-top:10px">🔒 पूरी डिटेल पाने के लिए मेंबरशिप अपग्रेड करें।</div>'
    : phone
     ? `<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" onclick="callPoster('${esc(id)}')">📞 कॉल करें</button><button class="btn" onclick="openPosterWhatsApp('${esc(id)}')">🟢 ड्यूटी की जानकारी WhatsApp करें</button></div>`
     : '<div class="notice duty-contact" style="margin-top:10px">इस ड्यूटी में संपर्क मोबाइल नंबर उपलब्ध नहीं है।</div>';
