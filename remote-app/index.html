@@ -54,6 +54,8 @@
   <button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>ड्यूटी खोजें</h2></div>
   <div class="screen-intro">अपने रूट, तारीख और गाड़ी के हिसाब से ड्यूटी खोजें। स्वीकार करने से पहले समय और भुगतान ज़रूर जाँचें।</div><div class="card"><div class="field"><label>📍 कहाँ से?</label><input id="qfrom" placeholder="शहर या पिनकोड" autocomplete="off"></div><div class="field"><label>📍 कहाँ तक?</label><input id="qto" placeholder="शहर या पिनकोड" autocomplete="off"></div><div class="row"><div class="field"><label>📅 तारीख</label><input id="qdate" type="date"></div><div class="field"><label>🚘 गाड़ी</label><select id="qvehicle"><option value="">सभी गाड़ियाँ</option><option value="sedan">सेडान</option><option value="hatchback">हैचबैक</option><option value="suv">एसयूवी</option><option value="innova">इनोवा / क्रिस्टा</option><option value="ertiga">Ertiga</option><option value="dzire">Dzire</option><option value="tempo">टेम्पो ट्रैवलर</option><option value="other">अन्य</option></select></div></div><button class="btn" onclick="renderSearch()">⌕　ड्यूटी खोजें</button><button class="btn outline" style="margin-top:8px" onclick="clearDutySearch()">फ़िल्टर हटाएँ</button></div>
   <div id="searchResults"></div>
+  <div class="card" style="margin-top:16px"><div class="section-title">★ Saved Duties / सेव की गई ड्यूटी</div><button class="btn outline" onclick="loadSavedDuties()">↻ Saved Duties Refresh</button><div id="savedDutyList" class="notice" style="margin-top:10px">लॉगिन करने के बाद सेव की गई ड्यूटी यहाँ दिखेगी।</div></div>
+  <div class="card"><div class="section-title">🔔 Route Alerts / रूट नोटिफिकेशन</div><p class="notice">अपना पसंदीदा पिकअप और ड्रॉप शहर सेट करें। उस रूट से मेल खाने वाली नई ड्यूटी पोस्ट होने पर Push Notification मिलेगी।</p><div class="field"><label>Pickup City (वैकल्पिक)</label><input id="routeAlertPickup" maxlength="120" placeholder="जैसे जयपुर"></div><div class="field"><label>Drop City (वैकल्पिक)</label><input id="routeAlertDrop" maxlength="120" placeholder="जैसे दिल्ली"></div><label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="routeAlertEnabled"> रूट नोटिफिकेशन चालू करें</label><button class="btn teal" onclick="saveRouteAlerts()">Route Alert सेव करें</button><div id="routeAlertStatus" class="status-line"></div></div>
  </section>
  <section id="post" class="hidden">
   <button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>ड्यूटी डालें</h2></div>
@@ -507,7 +509,57 @@ async function refreshAccountSecurity(){
  try{const d=await apiRequest('/api/account/security-status');box.textContent=d.restriction?'Admin Review: '+d.restriction.restriction_type+' · '+(d.restriction.reason||''):'अकाउंट पर कोई सक्रिय प्रतिबंध नहीं है।';}
  catch(e){box.textContent='अकाउंट स्थिति नहीं मिली: '+e.message;}
 }
-function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search')renderSearch();if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();loadRegisteredVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();loadMemberReports();refreshAccountSecurity();loadPaymentHistory();}}window.scrollTo(0,0)}
+async function saveDuty(id,btn){
+ if(!/^\d+$/.test(String(id)))return;
+ if(!getToken()||!apiReady()){alert('ड्यूटी सेव करने के लिए पहले लॉगिन करें।');show('account');return;}
+ if(btn){btn.disabled=true;btn.textContent='सेव हो रहा है…';}
+ try{await apiRequest('/api/duties/'+encodeURIComponent(id)+'/favorite',{method:'POST',body:JSON.stringify({})});alert('ड्यूटी Saved Duties में सेव हो गई।');await loadSavedDuties();}
+ catch(e){alert(e.message||'ड्यूटी सेव नहीं हो सकी।');if(btn){btn.disabled=false;btn.textContent='☆ Save Duty';}}
+}
+async function removeSavedDuty(id,btn){
+ if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;
+ if(btn){btn.disabled=true;btn.textContent='हट रहा है…';}
+ try{await apiRequest('/api/duties/'+encodeURIComponent(id)+'/favorite',{method:'DELETE'});await loadSavedDuties();}
+ catch(e){alert(e.message||'Saved Duty हटाई नहीं जा सकी।');if(btn){btn.disabled=false;btn.textContent='Saved से हटाएँ';}}
+}
+async function loadSavedDuties(){
+ const box=document.getElementById('savedDutyList');if(!box)return;
+ if(!getToken()||!apiReady()){box.textContent='Saved Duties देखने के लिए लॉगिन करें।';return;}
+ box.textContent='Saved Duties लोड हो रही हैं…';
+ try{
+  const data=await apiRequest('/api/duties/favorites');
+  const rows=data.duties||[];
+  box.innerHTML=rows.length?rows.map(d=>{
+   const id=String(d.id||'').replace(/\D/g,'');
+   const route=esc(d.pickup_city||'—')+' → '+esc(d.drop_city||'—');
+   const meta=[d.vehicle_type||'गाड़ी',formatDutyDate(d.duty_date||''),formatDutyTime(d.duty_time||''),d.status||'open'].map(esc).join(' · ');
+   return '<article class="notice" style="margin:8px 0"><b>'+route+'</b><br>'+meta+'<br><button class="btn outline" style="margin-top:8px" onclick="removeSavedDuty(\''+id+'\',this)">Saved से हटाएँ</button></article>';
+  }).join(''):'अभी कोई Duty सेव नहीं है।';
+ }catch(e){box.textContent='Saved Duties लोड नहीं हुईं: '+e.message;}
+}
+async function loadRouteAlerts(){
+ const status=document.getElementById('routeAlertStatus');if(!status)return;
+ if(!getToken()||!apiReady()){status.textContent='Route Alerts सेट करने के लिए लॉगिन करें।';return;}
+ try{
+  const data=await apiRequest('/api/preferences/route-alerts');const p=data.preference||{};
+  const pickup=document.getElementById('routeAlertPickup'),drop=document.getElementById('routeAlertDrop'),enabled=document.getElementById('routeAlertEnabled');
+  if(pickup)pickup.value=p.pickup_city||'';if(drop)drop.value=p.drop_city||'';if(enabled)enabled.checked=p.enabled===true;
+  status.textContent=p.enabled?'Route Alert चालू है।':'Route Alert अभी बंद है।';
+ }catch(e){status.textContent='Route Alerts लोड नहीं हुए: '+e.message;}
+}
+async function saveRouteAlerts(){
+ const status=document.getElementById('routeAlertStatus');
+ if(!getToken()||!apiReady()){alert('Route Alerts सेव करने के लिए पहले लॉगिन करें।');show('account');return;}
+ const pickupCity=document.getElementById('routeAlertPickup')?.value.trim()||'';
+ const dropCity=document.getElementById('routeAlertDrop')?.value.trim()||'';
+ const enabled=document.getElementById('routeAlertEnabled')?.checked===true;
+ try{
+  const data=await apiRequest('/api/preferences/route-alerts',{method:'PUT',body:JSON.stringify({pickupCity,dropCity,enabled})});
+  if(status)status.textContent=data.preference?.enabled?'Route Alert सेव और चालू हो गया।':'Route Alert बंद कर दिया गया।';
+  alert(data.preference?.enabled?'आपका Route Alert सेव हो गया।':'Route Alert बंद कर दिया गया।');
+ }catch(e){if(status)status.textContent='Route Alert सेव नहीं हुआ: '+e.message;alert(e.message||'Route Alert सेव नहीं हुआ।');}
+}
+function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search'){renderSearch();loadSavedDuties();loadRouteAlerts();}if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();loadRegisteredVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();loadMemberReports();refreshAccountSecurity();loadPaymentHistory();}}window.scrollTo(0,0)}
 // Duties update through authenticated server-sent events; no 3-second polling.
 function refreshVisibleDutyFeed(){
  if(document.hidden||!getToken()||!apiReady())return;
@@ -663,6 +715,7 @@ function apiDutyCard(d){
  const postedAt=summaryOnly?'':'<div class="notice">पोस्ट: '+esc(formatDutyPostedAt(d.createdAt||d.created_at||''))+'</div>';
  const historyAction=!summaryOnly&&(isOwner||d.acceptedByMe===true)&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="viewDutyHistory(\''+esc(id)+'\')">📋 Duty History</button>':'';
  const reportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(String(d.posterUserId||''))?'<button class="btn outline" style="margin-top:8px" onclick="openMemberReport(\''+esc(d.posterUserId)+'\',\''+esc(id)+'\')">⚑ Report Member</button>':'';
+ const saveDutyAction=!isOwner&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="saveDuty(\''+esc(id)+'\',this)">☆ Save Duty</button>':'';
  const dutyReportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="reportDuty(\''+esc(id)+'\',this)">⚑ Report Duty</button>':'';
  const dutyRef='<div class="notice">Duty ID: GTP-'+esc(id)+'</div>';
 
@@ -671,7 +724,7 @@ function apiDutyCard(d){
  const statusNotice=!summaryOnly&&d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':'';
  const editActions=isOwner&&d.status==='open'&&/^\\d+$/.test(id)
   ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
- return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${historyAction}${reportAction}${dutyReportAction}${ownerActions}${statusNotice}${editActions}</article>`;
+ return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${historyAction}${reportAction}${dutyReportAction}${saveDutyAction}${ownerActions}${statusNotice}${editActions}</article>`;
 }
 async function markDutyBooked(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या इस ड्यूटी की बुकिंग पक्की हो गई है? पुष्टि करने पर स्टेटस DUTY BOOKED हो जाएगा।'))return;btn.disabled=true;btn.textContent='स्टेटस अपडेट हो रहा है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/booked',{method:'POST',body:JSON.stringify({})});alert(data.message||'स्टेटस DUTY BOOKED कर दिया गया।');await renderMine();await renderSearch()}catch(e){alert(e.message||'स्टेटस अपडेट नहीं हो सका।');btn.disabled=false;btn.textContent='✅ DUTY BOOKED'}}
 async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी स्वीकार करना चाहते हैं? स्वीकार करने के बाद यह दूसरे ड्राइवरों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='ड्यूटी स्वीकार हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी स्वीकार हो गई।');await renderSearch();await renderMine()}catch(e){alert(e.message||'ड्यूटी स्वीकार नहीं हो सकी।');btn.disabled=false;btn.textContent='यह ड्यूटी स्वीकार करें';await renderSearch()}}
