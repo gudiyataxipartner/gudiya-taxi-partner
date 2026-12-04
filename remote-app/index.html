@@ -496,24 +496,6 @@ function apiDutyCard(d){
   ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
  return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${ownerActions}${statusNotice}${editActions}</article>`;
 }
-function updateDutyTimers(){
- document.querySelectorAll('.duty-timer[data-remaining]').forEach(el=>{
-  let n=Number(el.dataset.remaining||0);
-  if(n>0){
-   // Count down the server-provided duration; refresh the card when it expires.
-   n=Math.max(0,n-1);
-   el.dataset.remaining=String(n);
-   el.textContent=n>0?'🔒 पूरी जानकारी खुलने में समय: '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'🔓 10 मिनट पूरे। जानकारी अपडेट हो रही है…';
-   if(n===0){
-    el.dataset.remaining='-1';
-    const search=document.getElementById('search'),mine=document.getElementById('myduties');
-    if(search&&!search.classList.contains('hidden'))renderSearch();
-    else if(mine&&!mine.classList.contains('hidden'))renderMine();
-   }
-  }
- });
-}
-setInterval(updateDutyTimers,1000);
 async function markDutyBooked(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या इस ड्यूटी की बुकिंग पक्की हो गई है? पुष्टि करने पर स्टेटस DUTY BOOKED हो जाएगा।'))return;btn.disabled=true;btn.textContent='स्टेटस अपडेट हो रहा है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/booked',{method:'POST',body:JSON.stringify({})});alert(data.message||'स्टेटस DUTY BOOKED कर दिया गया।');await renderMine();await renderSearch()}catch(e){alert(e.message||'स्टेटस अपडेट नहीं हो सका।');btn.disabled=false;btn.textContent='✅ DUTY BOOKED'}}
 async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी स्वीकार करना चाहते हैं? स्वीकार करने के बाद यह दूसरे ड्राइवरों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='ड्यूटी स्वीकार हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी स्वीकार हो गई।');await renderSearch();await renderMine()}catch(e){alert(e.message||'ड्यूटी स्वीकार नहीं हो सकी।');btn.disabled=false;btn.textContent='यह ड्यूटी स्वीकार करें';await renderSearch()}}
 
