@@ -728,6 +728,8 @@ function apiDutyCard(d){
  const dutyReportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="reportDuty(\''+esc(id)+'\',this)">⚑ Report Duty</button>':'';
  const ratingTarget=String(d.ratingTargetId||'');
  const rateButton=d.status==='booked'&&Number(ratingTarget)>0?(d.ratingSubmitted?'<div class="success" style="margin-top:8px">⭐ आपकी रेटिंग जमा हो चुकी है।</div>':'<button class="btn outline" style="margin-top:8px" onclick="rateDutyMember('+JSON.stringify(id)+','+JSON.stringify(ratingTarget)+',this)">⭐ दूसरे सदस्य को रेट करें</button>'):'';
+ const lockSeconds=Math.max(0,Number(d.freeWindowSecondsRemaining||0));
+ const lockTimer=summaryOnly&&lockSeconds>0?'<div class="notice" style="margin-top:8px">⏳ पूरी जानकारी अपने-आप खुलने में '+Math.floor(lockSeconds/60)+':'+String(lockSeconds%60).padStart(2,'0')+' मिनट बाकी हैं। अभी Membership से तुरंत खोल सकते हैं।</div>':'';
  const dutyRef='<div class="notice">Duty ID: GTP-'+esc(id)+'</div>';
 
  const ownerActions=isOwner&&(d.status==='accepted'||d.status==='open')
@@ -735,7 +737,7 @@ function apiDutyCard(d){
  const statusNotice=!summaryOnly&&d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':'';
  const editActions=isOwner&&d.status==='open'&&/^\\d+$/.test(id)
   ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
- return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${rateButton}${historyAction}${reportAction}${dutyReportAction}${saveDutyAction}${ownerActions}${statusNotice}${editActions}</article>`;
+ return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${lockTimer}${accept}${share}${rateButton}${historyAction}${reportAction}${dutyReportAction}${saveDutyAction}${ownerActions}${statusNotice}${editActions}</article>`;
 }
 async function rateDutyMember(id,targetId,btn){
  if(!Number.isSafeInteger(Number(id))||!Number.isSafeInteger(Number(targetId))||Number(id)<=0||Number(targetId)<=0||!getToken()||!apiReady())return;
