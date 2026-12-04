@@ -1013,7 +1013,7 @@ jobs:
               if(!response.ok)throw new Error('Remote screen HTTP '+response.status);
               let page=await response.text();
               if(!page.includes('const API_BASE')||!page.includes('data-page="account"'))throw new Error('Remote screen validation failed');
-              page=page.replace(/<head\b[^>]*>/i,function(head){return head+'\n<base href="'+remoteRoot+'">\n<script>window.GUDIYA_API_BASE=window.GUDIYA_API_BASE||"https://gudiya-taxi-partner-api-1.onrender.com";</script>';});
+              page=page.replace(/<head\b[^>]*>/i,function(head){return head+'\n<base href="'+remoteRoot+'">';});
               document.open();
               document.write(page);
               document.close();
@@ -1051,8 +1051,8 @@ jobs:
           # 1.3.14 / code 36 APK. No future push build/release will be automatic.
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 42", build, count=1)
-          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.20"', build, count=1)
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 43", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.21"', build, count=1)
           if c1 != 1 or c2 != 1:
               raise SystemExit("Could not set the one-time remote-bootstrap APK version.")
           gradle.write_text(build, encoding="utf-8")
@@ -1060,7 +1060,7 @@ jobs:
           config = assets / "config.js"
           config_text = config.read_text(encoding="utf-8")
           config_lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION") and not line.strip().startswith("window.GUDIYA_API_BASE")]
-          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_API_BASE = 'https://gudiya-taxi-partner-api-1.onrender.com';\nwindow.GUDIYA_APP_VERSION = '1.3.20';\n", encoding="utf-8")
+          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_API_BASE = 'https://gudiya-taxi-partner-api-1.onrender.com';\nwindow.GUDIYA_APP_VERSION = '1.3.21';\n", encoding="utf-8")
 
           # Publish the fully patched current screen as the live remote screen.
           remote_dir = Path("remote-app")
@@ -1106,6 +1106,15 @@ jobs:
               target.writestr(asset_dir + "/bootstrap.html", bootstrap.encode("utf-8"))
           tmp_archive.replace(archive)
 
+          # Validate the bootstrap HTML separately. A literal nested </script>
+          # would terminate the outer bootstrap script and render the remaining JS as text.
+          bootstrap_scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", bootstrap, flags=re.S|re.I)
+          if len(bootstrap_scripts) != 1 or bootstrap.count("</script>") != 1:
+              raise SystemExit("Bootstrap must contain exactly one complete script element.")
+          if "window.GUDIYA_API_BASE=window.GUDIYA_API_BASE||" in bootstrap:
+              raise SystemExit("Do not inject a nested inline script into bootstrap HTML.")
+          Path("/tmp/gudiya-bootstrap.js").write_text(bootstrap_scripts[0], encoding="utf-8")
+
           # Validate the final screen and its inline JavaScript.
           if 'id="homeAccountBtn"' in html or 'gudiyaUpdateGate' in html:
               raise SystemExit("Home button or update gate remains in remote HTML.")
@@ -1116,10 +1125,11 @@ jobs:
           print("Remote UI prepared; Home hero button removed; Account tab preserved; update gates disabled.")
           PY
           node --check /tmp/gudiya-remote-ui.js
+          node --check /tmp/gudiya-bootstrap.js
           test -s remote-app/index.html
           test -s remote-app/config.js
           grep -Fq 'webView.loadUrl("file:///android_asset/bootstrap.html");' app-source/GudiyaTaxiPartner/app/src/main/java/com/gudiyataxipartner/MainActivity.java
-          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.20';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.21';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
           grep -Fq 'id="account"' remote-app/index.html
           if grep -Fq 'id="homeAccountBtn"' remote-app/index.html; then echo "Home button is still present"; exit 1; fi
 
@@ -1186,7 +1196,7 @@ jobs:
           test -n "$AAPT" || (echo "Missing aapt"; exit 1)
           test -n "$APKSIGNER" || (echo "Missing apksigner"; exit 1)
           BADGING="$("$AAPT" dump badging gudiya-taxi-partner.apk)"
-          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='42' versionName='1.3.20'" >/dev/null || {
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='43' versionName='1.3.21'" >/dev/null || {
             echo "ERROR: User APK package/version metadata mismatch."
             echo "$BADGING" | head -5
             exit 1
