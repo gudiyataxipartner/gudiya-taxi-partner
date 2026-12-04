@@ -1,0 +1,42 @@
+name: Remote User UI syntax check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "remote-app/index.html"
+      - "remote-app/config.js"
+      - ".github/workflows/remote-ui-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inline-javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check every inline JavaScript block
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html=Path("remote-app/index.html").read_text(encoding="utf-8")
+          blocks=re.findall(r"<script\\b[^>]*>(.*?)</script\\s*>",html,re.I|re.S)
+          inline=[x for x in blocks if x.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript blocks found.")
+          out=Path("/tmp/gudiya-inline")
+          out.mkdir(exist_ok=True)
+          for i,code in enumerate(inline,1):
+              (out/f"script-{i}.js").write_text(code,encoding="utf-8")
+          print(f"Extracted {len(inline)} inline JavaScript blocks.")
+          PY
+          for file in /tmp/gudiya-inline/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
