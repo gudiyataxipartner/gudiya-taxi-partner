@@ -469,7 +469,7 @@ function apiDutyCard(d){
  const contact=isOwner
   ? '<div class="success duty-contact" style="margin-top:10px">✅ यह आपकी पोस्ट की गई ड्यूटी है।</div>'
   : summaryOnly
-   ? '<button type="button" class="warn duty-contact" style="display:block;width:100%;margin-top:10px;text-align:left;cursor:pointer" onclick="show(\'membership\')" aria-label="संपर्क डिटेल जानने के लिए मेंबरशिप अपग्रेड करें">🔒 संपर्क डिटेल जानने के लिए मेंबरशिप अपग्रेड करें</button>'
+   ? '<button type="button" class="duty-contact" style="display:block;width:100%;margin-top:12px;padding:16px 18px;text-align:left;cursor:pointer;font-size:17px;line-height:1.55;font-weight:800;color:#70500a;background:linear-gradient(135deg,#fff8dc 0%,#ffedb8 100%);border:1.5px solid #f1d477;border-radius:16px;box-shadow:0 4px 12px rgba(133,101,20,.12)" onclick="show(\'membership\')" aria-label="संपर्क डिटेल जानने के लिए मेंबरशिप अपग्रेड करें"><span style="font-size:20px;margin-right:7px">🔒</span><strong>संपर्क डिटेल जानने के लिए<br>मेंबरशिप अपग्रेड करें</strong><span style="display:block;margin-top:5px;font-size:12px;font-weight:700;color:#967323">यहाँ टच करें ›</span></button>'
    : phone
     ? `<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" onclick="callPoster('${esc(id)}')">📞 कॉल करें</button><button class="btn" onclick="openPosterWhatsApp('${esc(id)}')">🟢 ड्यूटी की जानकारी WhatsApp करें</button></div>`
     : '<div class="notice duty-contact" style="margin-top:10px">इस ड्यूटी में संपर्क मोबाइल नंबर उपलब्ध नहीं है।</div>';
