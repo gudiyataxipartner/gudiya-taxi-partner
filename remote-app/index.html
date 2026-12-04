@@ -367,7 +367,101 @@ async function removeAvailableVehicle(id){
 }
 
 function updateHomeMembershipOffers(isPaid){const offers=document.getElementById('homeMembershipOffers');if(!offers)return;const hide=isPaid===true||(isPaid===null&&!!getToken());offers.classList.toggle('hidden',hide);}
-function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search')renderSearch();if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();}}window.scrollTo(0,0)}
+async function readUploadFile(inputId){
+ const f=document.getElementById(inputId)?.files?.[0];
+ if(!f)throw new Error('दस्तावेज़ चुनें।');
+ if(!['application/pdf','image/jpeg','image/png'].includes(f.type)||f.size>4*1024*1024)throw new Error('फाइल PDF/JPG/PNG और 4 MB से छोटी होनी चाहिए।');
+ return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({fileName:f.name,mimeType:f.type,dataBase64:String(r.result).split(',')[1]});r.onerror=()=>reject(new Error('फाइल पढ़ी नहीं जा सकी।'));r.readAsDataURL(f);});
+}
+async function registerVehicle(){
+ const btn=document.getElementById('registerVehicleBtn'),msg=document.getElementById('registeredVehicleMessage');
+ if(!getToken()||!apiReady()){show('account');return;}
+ const vehicleType=document.getElementById('registeredVehicleType').value.trim();
+ const vehicleModel=document.getElementById('registeredVehicleModel').value.trim();
+ const registrationNumber=document.getElementById('registeredVehicleReg').value.trim();
+ const seats=Number(document.getElementById('registeredVehicleSeats').value||4);
+ const rcExpiryDate=document.getElementById('registeredVehicleExpiry').value;
+ if(!vehicleType||!registrationNumber){msg.textContent='गाड़ी का प्रकार और रजिस्ट्रेशन नंबर भरें।';return;}
+ if(!Number.isInteger(seats)||seats<1||seats>50){msg.textContent='सीटें 1 से 50 के बीच होनी चाहिए।';return;}
+ btn.disabled=true;msg.textContent='RC जमा हो रही है…';
+ try{
+  const rcDocument=await readUploadFile('registeredVehicleRcFile');
+  const d=await apiRequest('/api/vehicles',{method:'POST',body:JSON.stringify({vehicleType,vehicleModel,registrationNumber,seats,rcExpiryDate,rcDocument})});
+  msg.textContent=d.message||'गाड़ी और RC जमा हो गई।';
+  ['registeredVehicleType','registeredVehicleModel','registeredVehicleReg','registeredVehicleExpiry','registeredVehicleRcFile'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  await loadRegisteredVehicles();
+ }catch(e){msg.textContent='गाड़ी जमा नहीं हुई: '+e.message;}
+ finally{btn.disabled=false;}
+}
+async function loadRegisteredVehicles(){
+ const box=document.getElementById('myRegisteredVehicles'),select=document.getElementById('availableRegisteredVehicle');
+ if(!box||!getToken()||!apiReady())return;
+ try{
+  const d=await apiRequest('/api/vehicles/mine'),vehicles=d.vehicles||[];
+  box.innerHTML=vehicles.length?vehicles.map(v=>'<article class="notice"><b>'+esc(v.vehicle_type)+' · '+esc(v.registration_number)+'</b><br>'+esc(v.vehicle_model||'')+' · RC: '+esc(v.rc_status)+(v.rc_expiry_date?' · वैधता: '+esc(v.rc_expiry_date):'')+(v.rc_reviewer_note?'<br>Admin Note: '+esc(v.rc_reviewer_note):'')+'</article>').join(''):'<div class="notice">अभी कोई गाड़ी रजिस्टर नहीं की गई।</div>';
+  if(select){const current=select.value;select.innerHTML='<option value="">मैन्युअल जानकारी भरें</option>'+vehicles.map(v=>'<option value="'+esc(v.id)+'" data-type="'+esc(v.vehicle_type)+'" data-model="'+esc(v.vehicle_model||'')+'" data-reg="'+esc(v.registration_number)+'" data-seats="'+esc(v.seats)+'">'+esc(v.vehicle_type)+' · '+esc(v.registration_number)+' ('+esc(v.rc_status)+')</option>').join('');if(vehicles.some(v=>String(v.id)===current))select.value=current;}
+ }catch(e){box.innerHTML='<div class="warn">गाड़ियाँ लोड नहीं हुईं: '+esc(e.message)+'</div>';}
+}
+function applySelectedRegisteredVehicle(){
+ const select=document.getElementById('availableRegisteredVehicle'),opt=select?.selectedOptions?.[0];
+ if(!opt||!opt.value)return;
+ document.getElementById('availableVehicleType').value=opt.dataset.type||'';
+ document.getElementById('availableVehicleModel').value=opt.dataset.model||'';
+ document.getElementById('availableVehicleReg').value=opt.dataset.reg||'';
+ document.getElementById('availableVehicleSeats').value=opt.dataset.seats||'4';
+}
+async function loadMemberReports(){
+ const box=document.getElementById('memberReportsList');if(!box||!getToken()||!apiReady())return;
+ try{
+  const d=await apiRequest('/api/member-reports');
+  const rows=d.reports||[];
+  box.innerHTML=rows.length?rows.map(r=>{
+   const ownTarget=String(r.reported_user_id)===String(currentUser?.id);
+   const canRespond=ownTarget&&String(r.status)==='awaiting_response';
+   const canAppeal=ownTarget&&['actioned','dismissed'].includes(String(r.status));
+   return '<article class="notice"><b>शिकायत #'+esc(r.id)+' · '+esc(r.status)+'</b><br>कारण: '+esc(r.reason)+'<br>'+esc(r.details||'')+(r.member_response?'<br>जवाब: '+esc(r.member_response):'')+(r.admin_note?'<br>Admin Note: '+esc(r.admin_note):'')+(canRespond?'<br><button class="btn outline" onclick="respondToMemberReport('+Number(r.id)+')">अपना जवाब दें</button>':'')+(canAppeal?'<br><button class="btn outline" onclick="appealMemberReport('+Number(r.id)+')">अपील करें</button>':'')+'</article>';
+  }).join(''):'अभी कोई शिकायत नहीं है।';
+ }catch(e){box.textContent='शिकायतें लोड नहीं हुईं: '+e.message;}
+}
+async function respondToMemberReport(id){
+ const response=prompt('शिकायत के संबंध में अपना जवाब लिखें:');if(!response)return;
+ try{await apiRequest('/api/member-reports/'+id+'/respond',{method:'POST',body:JSON.stringify({response})});await loadMemberReports();alert('आपका जवाब जमा हो गया।');}catch(e){alert('जवाब जमा नहीं हुआ: '+e.message);}
+}
+async function appealMemberReport(id){
+ const appeal=prompt('Admin के निर्णय के विरुद्ध अपील का कारण लिखें:');if(!appeal)return;
+ try{await apiRequest('/api/member-reports/'+id+'/appeal',{method:'POST',body:JSON.stringify({appeal})});await loadMemberReports();alert('आपकी अपील जमा हो गई।');}catch(e){alert('अपील जमा नहीं हुई: '+e.message);}
+}
+async function openMemberReport(userId,dutyId){
+ if(!/^\d+$/.test(String(userId||''))||!getToken())return;
+ const choices=['fake_identity','fake_number','payment_issue','misconduct','other'];
+ const reason=prompt('शिकायत का कारण चुनें:\n1 Fake Identity\n2 Fake Number\n3 Payment Issue\n4 Misconduct\n5 Other','1');
+ const idx=Number(reason)-1;if(!Number.isInteger(idx)||idx<0||idx>4)return;
+ const details=prompt('शिकायत का संक्षिप्त विवरण लिखें:')||'';
+ if(!confirm('क्या यह शिकायत सही जानकारी के साथ जमा करनी है?'))return;
+ try{const d=await apiRequest('/api/members/'+userId+'/report',{method:'POST',body:JSON.stringify({reason:choices[idx],details,relatedDutyId:dutyId})});alert(d.message||'शिकायत जमा हो गई।');await loadMemberReports();}catch(e){alert('शिकायत जमा नहीं हुई: '+e.message);}
+}
+async function viewDutyHistory(id){
+ if(!/^\d+$/.test(String(id||'')))return;
+ try{const d=await apiRequest('/api/duties/'+id+'/history');const rows=d.history||[];const lines=rows.map(x=>new Date(x.created_at).toLocaleString('en-IN')+' · '+x.event_type).join('\n');alert('Duty History #GTP-'+id+'\n\n'+(lines||'अभी इतिहास उपलब्ध नहीं है।'));}
+ catch(e){alert('Duty History नहीं खुली: '+e.message);}
+}
+async function submitPrivacyRequest(){
+ if(!getToken())return;
+ const requestType=document.getElementById('privacyRequestType').value,details=document.getElementById('privacyRequestDetails').value;
+ try{const d=await apiRequest('/api/privacy/requests',{method:'POST',body:JSON.stringify({requestType,details})});alert(d.message||'Privacy Request जमा हो गई।');document.getElementById('privacyRequestDetails').value='';}
+ catch(e){alert('अनुरोध जमा नहीं हुआ: '+e.message);}
+}
+async function loadPaymentHistory(){
+ const box=document.getElementById('paymentHistoryList');if(!box||!getToken()||!apiReady())return;
+ try{const d=await apiRequest('/api/membership/payments/history');const rows=d.payments||[];box.innerHTML=rows.length?rows.map(p=>'<article class="notice">₹'+esc(p.amount_rupees)+' · '+esc(p.plan_months)+' महीने<br>UTR: '+esc(p.utr)+'<br>Status: '+esc(p.status)+' · '+esc(new Date(p.created_at).toLocaleString('en-IN'))+(p.admin_note?'<br>Admin Note: '+esc(p.admin_note):'')+'</article>').join(''):'अभी कोई भुगतान रिकॉर्ड नहीं है。';}
+ catch(e){box.textContent='Payment History नहीं मिली: '+e.message;}
+}
+async function refreshAccountSecurity(){
+ const box=document.getElementById('accountRestrictionStatus');if(!box||!getToken()||!apiReady())return;
+ try{const d=await apiRequest('/api/account/security-status');box.textContent=d.restriction?'Admin Review: '+d.restriction.restriction_type+' · '+(d.restriction.reason||''):'अकाउंट पर कोई सक्रिय प्रतिबंध नहीं है।';}
+ catch(e){box.textContent='अकाउंट स्थिति नहीं मिली: '+e.message;}
+}
+function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search')renderSearch();if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();loadRegisteredVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();loadMemberReports();refreshAccountSecurity();loadPaymentHistory();}}window.scrollTo(0,0)}
 // Duties update through authenticated server-sent events; no 3-second polling.
 function refreshVisibleDutyFeed(){
  if(document.hidden||!getToken()||!apiReady())return;
