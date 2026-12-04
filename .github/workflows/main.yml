@@ -271,33 +271,6 @@ jobs:
           content = content[:display_start] + new_display + content[display_end:]
           content = content.replace("5 मिनट", "10 मिनट")
 
-          # Keep the APK's offline WebView fallback identical to the reviewed
-          # 7 PM membership-summary duty card used by the live remote screen.
-          remote_screen_path = Path("remote-app/index.html")
-          if not remote_screen_path.is_file():
-              raise SystemExit("Reviewed remote User App screen is missing.")
-          remote_screen = remote_screen_path.read_text(encoding="utf-8")
-          function_start = "function apiDutyCard(d){"
-          function_end = "async function markDutyBooked"
-          remote_start = remote_screen.find(function_start)
-          remote_end = remote_screen.find(function_end, remote_start)
-          app_start = content.find(function_start)
-          app_end = content.find(function_end, app_start)
-          if min(remote_start, app_start) < 0 or min(remote_end, app_end) < 0:
-              raise SystemExit("Reviewed membership-locked duty card function could not be located.")
-          reviewed_duty_card = remote_screen[remote_start:remote_end]
-          required_markers = [
-              "const summaryOnly=d.contactLocked===true&&!isOwner;",
-              "मेंबरशिप प्लान देखने के लिए यहाँ टच करें",
-              "const meta=summaryOnly?vehicleTag+dateTag+timeTag",
-              "const share=summaryOnly?'':",
-          ]
-          if any(marker not in reviewed_duty_card for marker in required_markers):
-              raise SystemExit("Reviewed 7 PM duty card is incomplete; refusing to package APK.")
-          if "freeWindowSecondsRemaining" in reviewed_duty_card:
-              raise SystemExit("Obsolete 10-minute countdown remains in the reviewed duty card.")
-          content = content[:app_start] + reviewed_duty_card + content[app_end:]
-
           # The WhatsApp share action also must not copy the original group message.
           old_raw_note = "अन्य जानकारी: ${d.notes||d.notes_private||'—'}"
           new_raw_note = "अन्य जानकारी: ${String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp'?'—':(d.notes||d.notes_private||'—')}"
@@ -592,6 +565,33 @@ jobs:
           if content.count(old_share_date_time) != 1:
               raise SystemExit("Duty WhatsApp share date/time target missing; refusing to build.")
           content = content.replace(old_share_date_time, new_share_date_time, 1)
+
+          # Keep the APK's offline WebView fallback identical to the reviewed
+          # 7 PM membership-summary duty card used by the live remote screen.
+          remote_screen_path = Path("remote-app/index.html")
+          if not remote_screen_path.is_file():
+              raise SystemExit("Reviewed remote User App screen is missing.")
+          remote_screen = remote_screen_path.read_text(encoding="utf-8")
+          function_start = "function apiDutyCard(d){"
+          function_end = "async function markDutyBooked"
+          remote_start = remote_screen.find(function_start)
+          remote_end = remote_screen.find(function_end, remote_start)
+          app_start = content.find(function_start)
+          app_end = content.find(function_end, app_start)
+          if min(remote_start, app_start) < 0 or min(remote_end, app_end) < 0:
+              raise SystemExit("Reviewed membership-locked duty card function could not be located.")
+          reviewed_duty_card = remote_screen[remote_start:remote_end]
+          required_markers = [
+              "const summaryOnly=d.contactLocked===true&&!isOwner;",
+              "मेंबरशिप प्लान देखने के लिए यहाँ टच करें",
+              "const meta=summaryOnly?vehicleTag+dateTag+timeTag",
+              "const share=summaryOnly?'':",
+          ]
+          if any(marker not in reviewed_duty_card for marker in required_markers):
+              raise SystemExit("Reviewed 7 PM duty card is incomplete; refusing to package APK.")
+          if "freeWindowSecondsRemaining" in reviewed_duty_card:
+              raise SystemExit("Obsolete 10-minute countdown remains in the reviewed duty card.")
+          content = content[:app_start] + reviewed_duty_card + content[app_end:]
 
           if 'id="date" type="date" required' not in content or 'id="time" type="time" required' not in content:
               raise SystemExit("Native calendar or clock picker is missing.")
