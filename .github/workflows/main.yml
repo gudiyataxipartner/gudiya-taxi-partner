@@ -1108,7 +1108,7 @@ jobs:
 
           # Validate the bootstrap HTML separately. A literal nested </script>
           # would terminate the outer bootstrap script and render the remaining JS as text.
-          bootstrap_scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", bootstrap, flags=re.S|re.I)
+          bootstrap_scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", bootstrap, flags=re.S|re.I)
           if len(bootstrap_scripts) != 1 or bootstrap.count("</script>") != 1:
               raise SystemExit("Bootstrap must contain exactly one complete script element.")
           if "window.GUDIYA_API_BASE=window.GUDIYA_API_BASE||" in bootstrap:
