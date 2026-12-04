@@ -14,6 +14,8 @@ on:
 permissions:
   contents: write
 
+# Main-branch merge builds and publishes the stable-signed User APK and remote screen.
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
