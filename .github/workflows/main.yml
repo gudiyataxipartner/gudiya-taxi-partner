@@ -99,6 +99,21 @@ jobs:
                   raise SystemExit('User App audit fix target missing; refusing to build: ' + old[:100])
               content = content.replace(old, new, 1)
 
+          # Keep the bundled/offline membership fallback aligned with the single ₹51 monthly plan.
+          for months, label in ((3, '3 महीने'), (6, '6 महीने')):
+              pattern = rf'<div class="membership-option"(?: style="[^"]*")?><div class="term">{re.escape(label)}</div>.*?</button></div>'
+              content, removed = re.subn(pattern, '', content, count=2, flags=re.S)
+              if removed != 2:
+                  raise SystemExit(f"Expected exactly two bundled {months}-month membership cards; found {removed}.")
+          content, amount_count = re.subn(r"const amount=\{1:51,3:151,6:301\}\[selectedUpiPlan\]", "const amount={1:51}[selectedUpiPlan]", content, count=1)
+          if amount_count != 1:
+              raise SystemExit("Bundled UPI plan amount map was not reduced to the ₹51 monthly plan.")
+          content, grid_count = re.subn(r"\.membership-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)", ".membership-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr))", content, count=1)
+          if grid_count != 1:
+              raise SystemExit("Bundled membership grid was not changed to a single plan column.")
+          if "₹151" in content or "₹301" in content or "startUpiPayment(3)" in content or "startUpiPayment(6)" in content:
+              raise SystemExit("Bundled fallback still exposes retired membership plans.")
+
           remote_fetch_old = "const data=await apiRequest('/api/duties?'+q.toString());const filtered=filterDutyResults(data.duties||[]);"
           remote_fetch_new = r"""const data=await apiRequest('/api/duties?'+q.toString());window.__gudiyaRemoteMessages=data.appMessages||window.__gudiyaRemoteMessages||{};const announcement=getRemoteAppMessage('announcement','');const announcementHtml=announcement?'<div class="notice remote-app-notice">'+esc(announcement).replace(/\n/g,'<br>')+'</div>':'';const filtered=filterDutyResults(data.duties||[]);"""
           if content.count(remote_fetch_old) != 1:
