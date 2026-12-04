@@ -1,0 +1,34 @@
+name: User app UI syntax checks
+
+on:
+  push:
+    branches:
+      - feature/marketplace-safety-dec-2026
+    paths:
+      - "remote-app/index.html"
+      - ".github/workflows/ui-syntax-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inline-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Extract and check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I)
+          if not scripts:
+            raise SystemExit("No inline script blocks found")
+          for i, script in enumerate(scripts):
+            if script.strip():
+              pathlib.Path(f"/tmp/user-{i}.js").write_text(script, encoding="utf-8")
+          PY
+          for f in /tmp/user-*.js; do node --check "$f"; done
