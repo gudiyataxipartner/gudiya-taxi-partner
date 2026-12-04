@@ -133,7 +133,7 @@ jobs:
           PROPERTIES="$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
           VERSION="8.11.1"
           if [ -s "$PROPERTIES" ]; then
-            DETECTED="$(sed -n 's#.*gradle-\\([0-9][^/-]*\\)-bin.zip.*#\\1#p' "$PROPERTIES" | head -n 1)"
+            DETECTED="$(sed -n 's#.*gradle-\([0-9][^/-]*\)-bin.zip.*#\1#p' "$PROPERTIES" | head -n 1)"
             if [ -n "$DETECTED" ]; then VERSION="$DETECTED"; fi
           fi
           echo "Using Gradle $VERSION"
@@ -157,7 +157,7 @@ jobs:
           import os, re
           from pathlib import Path
           html = Path(os.environ["ASSET"]).read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I)
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script\s*>", html, re.I)
           if not scripts:
               raise SystemExit("No inline JavaScript found in the bundled User App asset.")
           for i, script in enumerate(scripts):
