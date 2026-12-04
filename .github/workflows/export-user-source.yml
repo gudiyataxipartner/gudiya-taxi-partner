@@ -32,9 +32,10 @@ jobs:
             echo "Bundled User App index.html was not found."
             exit 1
           fi
-          PROJECT="$(dirname "$(dirname "$(dirname "$(dirname "$ROOT")")")")"
+          PROJECT="$(dirname "$(dirname "$(dirname "$(dirname "$(dirname "$ROOT")")")")")"
           ASSETS="$(dirname "$ROOT")"
-          MAIN="$(find "$PROJECT/app/src/main/java" -type f \\( -name MainActivity.java -o -name MainActivity.kt \\) -print -quit)"
+          MAIN="$(find "$PROJECT/app/src/main/java" -type f -name MainActivity.java -print -quit)"
+          if [ -z "$MAIN" ]; then MAIN="$(find "$PROJECT/app/src/main/java" -type f -name MainActivity.kt -print -quit)"; fi
           GRADLE="$PROJECT/app/build.gradle.kts"
           MANIFEST="$PROJECT/app/src/main/AndroidManifest.xml"
           test -s "$MAIN"
