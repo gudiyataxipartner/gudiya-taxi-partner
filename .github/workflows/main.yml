@@ -2,6 +2,11 @@ name: Build and publish Gudiya Taxi Partner APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/marketplace-safety-dec-2026
+    paths:
+      - .github/workflows/main.yml
 
 permissions:
   contents: write
