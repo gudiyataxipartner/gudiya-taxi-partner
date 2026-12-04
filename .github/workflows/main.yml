@@ -578,9 +578,14 @@ jobs:
               (old_card_date, new_card_date, "duty card date"),
               (old_card_time, new_card_time, "duty card time"),
           ):
-              if content.count(old) != 1:
-                  raise SystemExit("Expected exactly one " + label + " display; refusing to build.")
-              content = content.replace(old, new, 1)
+              old_count = content.count(old)
+              new_count = content.count(new)
+              if old_count == 1 and new_count == 0:
+                  content = content.replace(old, new, 1)
+              elif old_count == 0 and new_count == 1:
+                  pass  # Already formatted in this source ZIP.
+              else:
+                  raise SystemExit("Expected exactly one old or formatted " + label + " display; refusing to build.")
 
           old_share_date_time = "date=d.dutyDate||d.duty_date||'तारीख तय नहीं',time=d.dutyTime||d.duty_time||d.time||'समय तय नहीं'"
           new_share_date_time = "date=formatDutyDate(d.dutyDate||d.duty_date||''),time=formatDutyTime(d.dutyTime||d.duty_time||d.time||'')"
