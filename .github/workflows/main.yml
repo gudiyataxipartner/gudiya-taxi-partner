@@ -7,6 +7,8 @@ on:
       - feature/marketplace-safety-dec-2026
     paths:
       - .github/workflows/main.yml
+      - remote-app/index.html
+      - Gudiya-Taxi-Partner-New-Project.zip
 
 permissions:
   contents: write
@@ -1006,8 +1008,8 @@ jobs:
           # 1.3.14 / code 36 APK. No future push build/release will be automatic.
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 37", build, count=1)
-          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.15"', build, count=1)
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 38", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.16"', build, count=1)
           if c1 != 1 or c2 != 1:
               raise SystemExit("Could not set the one-time remote-bootstrap APK version.")
           gradle.write_text(build, encoding="utf-8")
@@ -1015,7 +1017,7 @@ jobs:
           config = assets / "config.js"
           config_text = config.read_text(encoding="utf-8")
           config_lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION")]
-          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.15';\n", encoding="utf-8")
+          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.16';\n", encoding="utf-8")
 
           # Publish the fully patched current screen as the live remote screen.
           remote_dir = Path("remote-app")
@@ -1071,11 +1073,12 @@ jobs:
           test -s remote-app/index.html
           test -s remote-app/config.js
           grep -Fq 'webView.loadUrl("file:///android_asset/bootstrap.html");' app-source/GudiyaTaxiPartner/app/src/main/java/com/gudiyataxipartner/MainActivity.java
-          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.15';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.16';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
           grep -Fq 'id="account"' remote-app/index.html
           if grep -Fq 'id="homeAccountBtn"' remote-app/index.html; then echo "Home button is still present"; exit 1; fi
 
       - name: Publish remote screen before building the bootstrap APK
+        if: github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -1138,7 +1141,7 @@ jobs:
           test -n "$AAPT" || (echo "Missing aapt"; exit 1)
           test -n "$APKSIGNER" || (echo "Missing apksigner"; exit 1)
           BADGING="$("$AAPT" dump badging gudiya-taxi-partner.apk)"
-          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='37' versionName='1.3.15'" >/dev/null || {
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='37' versionName='1.3.16'" >/dev/null || {
             echo "ERROR: User APK package/version metadata mismatch."
             echo "$BADGING" | head -5
             exit 1
@@ -1158,6 +1161,7 @@ jobs:
           retention-days: 30
 
       - name: Publish public APK download
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
