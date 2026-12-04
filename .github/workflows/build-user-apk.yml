@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 45
     env:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'gudiya-release' }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_SHA256: ${{ secrets.ANDROID_KEYSTORE_SHA256 }}
@@ -49,14 +49,14 @@ jobs:
           PROJECT_DIR="$(dirname "$SETTINGS")"
           ASSET="$PROJECT_DIR/app/src/main/assets/index.html"
           GRADLE="$PROJECT_DIR/app/build.gradle.kts"
-          WRAPPER="$PROJECT_DIR/gradlew"
-          if [ ! -s "$ASSET" ] || [ ! -s "$GRADLE" ] || [ ! -s "$WRAPPER" ]; then
-            echo "ERROR: Android asset, app Gradle file, or Gradle wrapper is missing."
+          if [ ! -s "$ASSET" ] || [ ! -s "$GRADLE" ]; then
+            echo "ERROR: Android asset or app Gradle file is missing."
             exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
           echo "GRADLE=$GRADLE" >> "$GITHUB_ENV"
+          echo "Detected Android project: $PROJECT_DIR"
 
       - name: Embed latest User App screens and set release version
         shell: bash
@@ -125,13 +125,54 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Read the Android project's Gradle version
+        id: gradle-version
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROPERTIES="$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
+          VERSION="8.11.1"
+          if [ -s "$PROPERTIES" ]; then
+            DETECTED="$(sed -n 's#.*gradle-\\([0-9][^/-]*\\)-bin.zip.*#\\1#p' "$PROPERTIES" | head -n 1)"
+            if [ -n "$DETECTED" ]; then VERSION="$DETECTED"; fi
+          fi
+          echo "Using Gradle $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradle-version.outputs.version }}
+
+      - name: Check embedded User App JavaScript
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate embedded User App JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          html = Path(os.environ["ASSET"]).read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I)
+          if not scripts:
+              raise SystemExit("No inline JavaScript found in the bundled User App asset.")
+          for i, script in enumerate(scripts):
+              if script.strip():
+                  Path(f"/tmp/gudiya-user-{i}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(scripts)} User App script block(s).")
+          PY
+          for file in /tmp/gudiya-user-*.js; do node --check "$file"; done
+
       - name: Build User Release APK
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          gradle --no-daemon :app:assembleRelease
 
       - name: Validate APK package, version and signature
         shell: bash
