@@ -1048,9 +1048,9 @@ jobs:
 
           # Make the new-version prompt mandatory: no Later button, no dismissal.
           update_dialog_pattern = re.compile(
-              r'\\.setCancelable\\(true\\)\\s*\\.setNegativeButton\\("बाद में",\\s*\\(dialog,\\s*which\\)\\s*->\\s*dialog\\.dismiss\\(\\)\\)\\s*\\.setPositiveButton\\("Update Now",'
+              r'\.setCancelable\(true\)\s*\.setNegativeButton\("बाद में",\s*\(dialog,\s*which\)\s*->\s*dialog\.dismiss\(\)\)\s*\.setPositiveButton\("Update Now",'
           )
-          update_dialog_replacement = '.setCancelable(false)\\n                        .setPositiveButton("अभी अपडेट करें",'
+          update_dialog_replacement = '.setCancelable(false)\n                        .setPositiveButton("अभी अपडेट करें",'
           java, update_dialog_count = update_dialog_pattern.subn(update_dialog_replacement, java, count=1)
           if update_dialog_count != 1 or 'setNegativeButton("बाद में"' in java or "Update Now" in java:
               raise SystemExit("Native update dialog did not match the safe mandatory-update pattern.")
