@@ -110,7 +110,7 @@
     <div class="field"><label>गाड़ी का प्रकार *</label><input id="registeredVehicleType" maxlength="80" placeholder="जैसे Sedan, SUV, Innova"></div>
     <div class="field"><label>गाड़ी का मॉडल</label><input id="registeredVehicleModel" maxlength="120" placeholder="जैसे Innova Crysta 2022"></div>
     <div class="field"><label>रजिस्ट्रेशन नंबर *</label><input id="registeredVehicleReg" maxlength="24" placeholder="जैसे RJ14 AB 1234"></div>
-    <div class="row"><div class="field"><label>सीटें</label><input id="registeredVehicleSeats" type="number" min="1" max="50" value="4"></div><div class="field"><label>RC की वैधता</label><input id="registeredVehicleExpiry" type="date"></div></div>
+    <div class="row"><div class="field"><label>सीटें</label><input id="registeredVehicleSeats" type="number" min="1" max="50" value="4"></div><div class="field"><label>RC की वैधता *</label><input id="registeredVehicleExpiry" type="date" required></div></div>
     <div class="field"><label>RC दस्तावेज़ *</label><input id="registeredVehicleRcFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
     <button class="btn teal" id="registerVehicleBtn" onclick="registerVehicle()">＋ गाड़ी और RC जमा करें</button>
     <div id="registeredVehicleMessage" class="status-line"></div>
@@ -401,6 +401,7 @@ async function registerVehicle(){
  const seats=Number(document.getElementById('registeredVehicleSeats').value||4);
  const rcExpiryDate=document.getElementById('registeredVehicleExpiry').value;
  if(!vehicleType||!registrationNumber){msg.textContent='गाड़ी का प्रकार और रजिस्ट्रेशन नंबर भरें।';return;}
+ if(!rcExpiryDate){msg.textContent='RC की वैधता की तारीख भरें।';return;}
  if(!Number.isInteger(seats)||seats<1||seats>50){msg.textContent='सीटें 1 से 50 के बीच होनी चाहिए।';return;}
  btn.disabled=true;msg.textContent='RC जमा हो रही है…';
  try{
@@ -412,12 +413,32 @@ async function registerVehicle(){
  }catch(e){msg.textContent='गाड़ी जमा नहीं हुई: '+e.message;}
  finally{btn.disabled=false;}
 }
+async function reverifyVehicle(id){
+ if(!getToken()||!apiReady())return;
+ const expiry=prompt('नई RC की वैधता तारीख YYYY-MM-DD लिखें:','');
+ if(!expiry)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)){alert('तारीख YYYY-MM-DD प्रारूप में लिखें।');return;}
+ const file=document.createElement('input');
+ file.type='file';file.accept='image/jpeg,image/png,application/pdf';file.id='rcReverifyUpload-'+Date.now();file.style.display='none';
+ document.body.appendChild(file);
+ file.onchange=async()=>{
+  try{
+   if(!file.files||!file.files[0])return;
+   const rcDocument=await readUploadFile(file.id);
+   const result=await apiRequest('/api/vehicles/'+encodeURIComponent(id)+'/reverify',{method:'POST',body:JSON.stringify({rcExpiryDate:expiry,rcDocument})});
+   alert(result.message||'नई RC Admin Review के लिए जमा हो गई।');
+   await loadRegisteredVehicles();
+  }catch(e){alert('नई RC जमा नहीं हुई: '+e.message);}
+  finally{file.remove();}
+ };
+ file.click();
+}
 async function loadRegisteredVehicles(){
  const box=document.getElementById('myRegisteredVehicles'),select=document.getElementById('availableRegisteredVehicle');
  if(!box||!getToken()||!apiReady())return;
  try{
   const d=await apiRequest('/api/vehicles/mine'),vehicles=d.vehicles||[];
-  box.innerHTML=vehicles.length?vehicles.map(v=>'<article class="notice"><b>'+esc(v.vehicle_type)+' · '+esc(v.registration_number)+'</b><br>'+esc(v.vehicle_model||'')+' · RC: '+esc(v.rc_status)+(v.rc_expiry_date?' · वैधता: '+esc(v.rc_expiry_date):'')+(v.rc_reviewer_note?'<br>Admin Note: '+esc(v.rc_reviewer_note):'')+'</article>').join(''):'<div class="notice">अभी कोई गाड़ी रजिस्टर नहीं की गई।</div>';
+  box.innerHTML=vehicles.length?vehicles.map(v=>'<article class="notice"><b>'+esc(v.vehicle_type)+' · '+esc(v.registration_number)+'</b><br>'+esc(v.vehicle_model||'')+' · RC: '+esc(v.rc_status)+(v.rc_expiry_date?' · वैधता: '+esc(v.rc_expiry_date):'')+(v.rc_expiry_warning?'<div class="warn">⚠️ '+(v.rc_expired?'RC की वैधता समाप्त हो गई है।':'RC की वैधता 30 दिनों के भीतर समाप्त होगी।')+'</div>':'')+(v.rc_reviewer_note?'<br>Admin Note: '+esc(v.rc_reviewer_note):'')+(v.rc_expiry_warning||v.rc_status==='reverification_required'||v.rc_status==='rejected'?'<br><button class="btn outline" onclick="reverifyVehicle('+Number(v.id)+')">नई RC जमा करें</button>':'')+'</article>').join(''):'<div class="notice">अभी कोई गाड़ी रजिस्टर नहीं की गई।</div>';
   if(select){const current=select.value;select.innerHTML='<option value="">मैन्युअल जानकारी भरें</option>'+vehicles.map(v=>'<option value="'+esc(v.id)+'" data-type="'+esc(v.vehicle_type)+'" data-model="'+esc(v.vehicle_model||'')+'" data-reg="'+esc(v.registration_number)+'" data-seats="'+esc(v.seats)+'">'+esc(v.vehicle_type)+' · '+esc(v.registration_number)+' ('+esc(v.rc_status)+')</option>').join('');if(vehicles.some(v=>String(v.id)===current))select.value=current;}
  }catch(e){box.innerHTML='<div class="warn">गाड़ियाँ लोड नहीं हुईं: '+esc(e.message)+'</div>';}
 }
