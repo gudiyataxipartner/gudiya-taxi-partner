@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           import re
           html=Path("remote-app/index.html").read_text(encoding="utf-8")
-          blocks=re.findall(r"<script\\b[^>]*>(.*?)</script\\s*>",html,re.I|re.S)
+          blocks=re.findall(r"<script\b[^>]*>(.*?)</script\s*>",html,re.I|re.S)
           inline=[x for x in blocks if x.strip()]
           if not inline:
               raise SystemExit("No inline JavaScript blocks found.")
