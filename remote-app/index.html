@@ -94,8 +94,8 @@
     <div id="accountRestrictionStatus" class="status-line">अकाउंट स्थिति लोड हो रही है…</div>
     <div id="memberReportsList" class="notice">आपकी शिकायतें यहाँ दिखाई देंगी।</div>
     <button class="btn outline" onclick="loadMemberReports()">शिकायत Refresh करें</button>
-    <div class="field"><label>Privacy Request</label><select id="privacyRequestType"><option value="access">मेरी जानकारी देखने का अनुरोध</option><option value="export">मेरे डेटा की कॉपी माँगें</option><option value="delete">अकाउंट/डेटा हटाने का अनुरोध</option></select></div>
-    <div class="field"><label>विवरण</label><textarea id="privacyRequestDetails" maxlength="1000"></textarea></div>
+    <div class="field"><label>Privacy Request</label><select id="privacyRequestType"><option value="access">मेरी जानकारी देखने का अनुरोध</option><option value="export">मेरे डेटा की कॉपी माँगें</option><option value="delete">अकाउंट बंद कर व्यक्तिगत पहचान हटाने का अनुरोध</option></select></div>
+    <p class="muted">अकाउंट बंद होने पर नाम/फोन और पहचान दस्तावेज़ हटेंगे; आवश्यक Duty, Payment, Complaint और Audit रिकॉर्ड सुरक्षित रखे जा सकते हैं।</p><div class="field"><label>विवरण</label><textarea id="privacyRequestDetails" maxlength="1000"></textarea></div>
     <button class="btn outline" onclick="submitPrivacyRequest()">Privacy Request भेजें</button>
   </div>
   <div class="card"><h3 style="margin-top:0">भुगतान इतिहास</h3><div id="paymentHistoryList" class="notice">भुगतान रिकॉर्ड लोड हो रहा है…</div><button class="btn outline" onclick="loadPaymentHistory()">Payment History Refresh</button></div>
