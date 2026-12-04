@@ -1142,10 +1142,22 @@ jobs:
           config_lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION")]
           config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_APP_VERSION = '1.3.17';\n", encoding="utf-8")
 
-          # Publish the fully patched current screen as the live remote screen.
+          # Preserve the reviewed remote User App screen. The Android fallback
+          # HTML may be patched for packaging, but must never overwrite this
+          # independently maintained remote UI during an APK build.
           remote_dir = Path("remote-app")
           remote_dir.mkdir(exist_ok=True)
-          (remote_dir / "index.html").write_text(html, encoding="utf-8")
+          remote_html = remote_dir / "index.html"
+          if not remote_html.is_file():
+              raise SystemExit("Reviewed remote User App screen is missing.")
+          remote_content = remote_html.read_text(encoding="utf-8")
+          for marker in ("privacyRequestType", "savedDutyList", "routeAlertPickup", "openMemberReport", "reportDuty", "loadMemberReports"):
+              if marker not in remote_content:
+                  raise SystemExit("Remote User App screen is missing marketplace feature: " + marker)
+          if "₹151" in remote_content or "₹301" in remote_content:
+              raise SystemExit("Remote User App screen contains a retired membership plan.")
+          if re.search(r"/api/(?:admin/whatsapp|whatsapp/import|whatsapp/inbox)", remote_content, re.I):
+              raise SystemExit("Remote User App screen contains a retired WhatsApp importer endpoint.")
           (remote_dir / "config.js").write_text(config.read_text(encoding="utf-8"), encoding="utf-8")
 
           # Update the source ZIP minimally: only Home button, bootstrap entry,
