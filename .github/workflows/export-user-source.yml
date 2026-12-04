@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Extract User App source files
         shell: bash
@@ -61,4 +61,4 @@ jobs:
             exit 0
           fi
           git commit -m "Export bundled User App source for controlled update"
-          git push origin "HEAD:\${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
