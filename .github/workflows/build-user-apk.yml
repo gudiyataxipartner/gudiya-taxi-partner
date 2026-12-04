@@ -1,0 +1,168 @@
+name: Build Gudiya Taxi Partner User APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/marketplace-safety-dec-2026
+    paths:
+      - "remote-app/index.html"
+      - "user-source/**"
+      - "Gudiya-Taxi-Partner-New-Project.zip"
+      - ".github/workflows/build-user-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-user-apk:
+    name: Build and verify User Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_SHA256: ${{ secrets.ANDROID_KEYSTORE_SHA256 }}
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Validate bundled Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="Gudiya-Taxi-Partner-New-Project.zip"
+          test -s "$ZIP"
+          test -s "remote-app/index.html"
+          unzip -t "$ZIP"
+          mkdir -p extracted
+          unzip -q "$ZIP" -d extracted
+          SETTINGS="$(find extracted -type f -name settings.gradle.kts -print -quit)"
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Android settings.gradle.kts was not found in the project ZIP."
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$SETTINGS")"
+          ASSET="$PROJECT_DIR/app/src/main/assets/index.html"
+          GRADLE="$PROJECT_DIR/app/build.gradle.kts"
+          WRAPPER="$PROJECT_DIR/gradlew"
+          if [ ! -s "$ASSET" ] || [ ! -s "$GRADLE" ] || [ ! -s "$WRAPPER" ]; then
+            echo "ERROR: Android asset, app Gradle file, or Gradle wrapper is missing."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+          echo "GRADLE=$GRADLE" >> "$GITHUB_ENV"
+
+      - name: Embed latest User App screens and set release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp remote-app/index.html "$ASSET"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          gradle = Path(os.environ["GRADLE"])
+          text = gradle.read_text(encoding="utf-8")
+          text, code_count = re.subn(r"versionCode\\s*=\\s*\\d+", "versionCode = 13", text, count=1)
+          text, name_count = re.subn(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "1.3.0"', text, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set User APK versionCode/versionName.")
+
+          match = re.search(r"(?m)^    buildTypes \\{\\n([\\s\\S]*?)^    \\}", text)
+          if not match:
+              raise SystemExit("Could not locate the Android buildTypes block.")
+          body = match.group(1)
+          if 'getByName("release")' not in body:
+              body = body.rstrip() + """
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("stableRelease")
+                      isMinifyEnabled = false
+                  }
+              """
+          text = text[:match.start()] + "    buildTypes {\\n" + body.rstrip() + "\\n    }" + text[match.end():]
+          gradle.write_text(text, encoding="utf-8")
+          print("Embedded latest remote-app/index.html as the Android asset.")
+          print("Set package version to 1.3.0 (versionCode 13).")
+          PY
+          mkdir -p "$PROJECT_DIR/app/src/main/assets"
+          cmp -s "$ASSET" remote-app/index.html
+
+      - name: Prepare the existing stable signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$PROJECT_DIR/app/gudiya-release.jks"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            chmod 600 "$KEYSTORE"
+          fi
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "ERROR: The existing gudiya-release.jks is missing. Refusing to create an APK with a different signing identity."
+            exit 1
+          fi
+          if [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "ERROR: ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD secrets must be configured."
+            exit 1
+          fi
+          if [ -z "${ANDROID_KEY_ALIAS:-}" ]; then
+            echo "ERROR: ANDROID_KEY_ALIAS secret must be configured."
+            exit 1
+          fi
+          echo "Stable signing key is present; no replacement key will be generated."
+
+      - name: Set up Java and Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build User Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Validate APK package, version and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p apk-output
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk/release" -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "ERROR: Release APK was not generated."
+            exit 1
+          fi
+          cp "$APK" apk-output/Gudiya-Taxi-Partner-User-release.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          test -n "$APKSIGNER"
+          BADGING="$("$AAPT" dump badging apk-output/Gudiya-Taxi-Partner-User-release.apk)"
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='13' versionName='1.3.0'" >/dev/null
+          "$APKSIGNER" verify --verbose apk-output/Gudiya-Taxi-Partner-User-release.apk
+          CERT="$("$APKSIGNER" verify --print-certs apk-output/Gudiya-Taxi-Partner-User-release.apk | awk -F': ' '/certificate SHA-256 digest:/ {gsub(/[[:space:]]/,"",$NF); print tolower($NF); exit}')"
+          if [ -n "${ANDROID_KEYSTORE_SHA256:-}" ] && [ "$CERT" != "$(printf '%s' "$ANDROID_KEYSTORE_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ': ')" ]; then
+            echo "ERROR: APK signing certificate does not match ANDROID_KEYSTORE_SHA256."
+            exit 1
+          fi
+          echo "User APK package/version/signature validation passed."
+          ls -lh apk-output/
+
+      - name: Upload User APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gudiya-taxi-partner-user-release-apk
+          path: apk-output/Gudiya-Taxi-Partner-User-release.apk
+          if-no-files-found: error
+          retention-days: 14
