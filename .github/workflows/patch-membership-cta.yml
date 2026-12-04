@@ -1,0 +1,80 @@
+name: Patch membership CTA in bundled User App source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/patch-membership-cta.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  patch-bundled-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Remove the obsolete CTA subtitle from bundled HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, tempfile, zipfile, os
+
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          if not archive.is_file():
+              raise SystemExit("User App source archive not found")
+
+          phrase = "मेंबरशिप प्लान देखने के लिए यहाँ टच करें"
+          pattern = re.compile(r"<small\\b[^>]*>\\s*" + re.escape(phrase) + r"\\s*</small>", re.I | re.S)
+          patched = []
+          total = 0
+          tmp = archive.with_suffix(".patched.zip")
+
+          with zipfile.ZipFile(archive, "r") as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+              for info in src.infolist():
+                  data = src.read(info.filename)
+                  try:
+                      text = data.decode("utf-8")
+                  except UnicodeDecodeError:
+                      dst.writestr(info, data)
+                      continue
+                  if phrase in text:
+                      new_text, count = pattern.subn("", text)
+                      if count:
+                          data = new_text.encode("utf-8")
+                          patched.append(info.filename)
+                          total += count
+                  dst.writestr(info, data)
+
+          if total < 1:
+              tmp.unlink(missing_ok=True)
+              raise SystemExit("No bundled HTML subtitle matched; archive left unchanged.")
+          os.replace(tmp, archive)
+          print("Patched files:", patched)
+          print("Removed subtitle occurrences:", total)
+          with zipfile.ZipFile(archive, "r") as check:
+              remaining = []
+              for name in check.namelist():
+                  try:
+                      body = check.read(name).decode("utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if phrase in body:
+                      remaining.append(name)
+              if remaining:
+                  raise SystemExit("Subtitle still exists in archive files: " + repr(remaining))
+          print("Archive verification passed.")
+          PY
+
+      - name: Commit the patched source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip
+          git commit -m "Remove old membership subtitle from bundled User App fallback"
+          git push origin HEAD:main
