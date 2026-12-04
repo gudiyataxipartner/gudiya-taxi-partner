@@ -285,6 +285,8 @@ function availableVehicleCard(v,isMine){
     const next=v.status==='available'?'unavailable':'available';
     const label=next==='available'?'फिर उपलब्ध करें':'Unavailable करें';
     actions='<div class="row" style="margin-top:10px"><button class="btn outline" onclick="setAvailableVehicleStatus('+id+',&#39;'+next+'&#39;)">'+label+'</button><button class="btn" onclick="removeAvailableVehicle('+id+')">पोस्ट हटाएँ</button></div>';
+  }else if(v.contact_locked){
+    actions='<button class="btn outline" style="margin-top:10px" onclick="show(\'membership\')">🔒 संपर्क के लिए Membership Upgrade करें</button>';
   }else if(phone){
     actions='<a class="btn outline" style="display:inline-block;margin-top:10px;text-decoration:none" href="tel:'+phone+'">📞 '+phone+' पर संपर्क करें</a>';
   }
