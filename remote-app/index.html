@@ -612,7 +612,9 @@ function apiDutyCard(d){
  const dateTag='<span class="tag">📅 '+esc(formatDutyDate(d.dutyDate||d.duty_date||''))+'</span>';
  const timeTag='<span class="tag">🕒 '+esc(formatDutyTime(d.dutyTime||d.duty_time||d.time||''))+'</span>';
  const fullTags=`<span class="tag">🚕 ${esc(({one_way:"ONE WAY",round_trip:"ROUND TRIP",local_booking:"LOCAL BOOKING"})[d.tripType||d.trip_type]||"ONE WAY")}</span><span class="tag duty-payout">${payout==null?'भुगतान तय नहीं':'₹'+esc(Number(payout).toLocaleString('en-IN'))}</span><span class="tag">${esc(roleHindi(d.rolePostedAs||d.role_posted_as||'driver'))}</span><span class="tag">${esc(d.status==='booked'?'DUTY BOOKED':d.status||'open')}</span>`;
- const meta=summaryOnly?vehicleTag+dateTag+timeTag:vehicleTag+fullTags+dateTag+timeTag;
+ const verifiedBadge=!summaryOnly&&((String(d.rolePostedAs||d.role_posted_as||'driver')==='vendor'&&d.agencyVerified===true)||(String(d.rolePostedAs||d.role_posted_as||'driver')!=='vendor'&&d.driverVerified===true));
+ const verifiedTag=verifiedBadge?'<span class="tag" style="background:#e5f7ed;color:#12623c;border:1px solid #8ac9a7">✓ '+(String(d.rolePostedAs||d.role_posted_as||'driver')==='vendor'?'VERIFIED AGENCY':'VERIFIED DRIVER')+'</span>':'';
+ const meta=summaryOnly?vehicleTag+dateTag+timeTag:vehicleTag+fullTags+dateTag+timeTag+verifiedTag;
  const route=`<div class="route duty-address"><div><b>पिकअप:</b> ${esc(summaryOnly?from:(available?(d.pickupAddress||d.pickup_address||from):from))}<br><b>ड्रॉप:</b> ${esc(summaryOnly?to:(available?(d.dropAddress||d.drop_address||to):to))}</div></div>`;
  const privateInfo=summaryOnly?'':available
   ?(isWhatsApp
@@ -620,7 +622,7 @@ function apiDutyCard(d){
     : `<div class="notice duty-notes">जानकारी: ${esc(d.notes||d.notes_private||'—')}</div>${ownerName?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName)}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:''}`)
   :'';
  const postedAt=summaryOnly?'':'<div class="notice">पोस्ट: '+esc(formatDutyPostedAt(d.createdAt||d.created_at||''))+'</div>';
- const historyAction=!summaryOnly&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="viewDutyHistory(\''+esc(id)+'\')">📋 Duty History</button>':'';
+ const historyAction=!summaryOnly&&(isOwner||d.acceptedByMe===true)&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="viewDutyHistory(\''+esc(id)+'\')">📋 Duty History</button>':'';
  const reportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(String(d.posterUserId||''))?'<button class="btn outline" style="margin-top:8px" onclick="openMemberReport(\''+esc(d.posterUserId)+'\',\''+esc(id)+'\')">⚑ Report Member</button>':'';
  const dutyRef='<div class="notice">Duty ID: GTP-'+esc(id)+'</div>';
 
