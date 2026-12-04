@@ -1,0 +1,37 @@
+name: Inspect User App native update code
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-user-update.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract exact native update checker
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq Gudiya-Taxi-Partner-New-Project.zip -d /tmp/source
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/source/GudiyaTaxiPartner/app/src/main/java/com/gudiyataxipartner/MainActivity.java')
+          lines=p.read_text(encoding='utf-8').splitlines()
+          matches=[i for i,line in enumerate(lines) if 'checkForAppUpdate' in line]
+          if not matches:
+              raise SystemExit('checkForAppUpdate missing in source ZIP')
+          out=[]
+          for i in matches:
+              start=max(0,i-30); end=min(len(lines),i+180)
+              out.append(f'### occurrence at line {i+1}\n'+'\n'.join(f'{j+1}: {lines[j]}' for j in range(start,end)))
+          Path('native-update-method.txt').write_text('\n\n'.join(out),encoding='utf-8')
+          print('\n'.join(out))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-update-method
+          path: native-update-method.txt
+          retention-days: 1
