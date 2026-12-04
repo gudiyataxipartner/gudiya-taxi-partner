@@ -81,7 +81,7 @@
    <div id="driverDocs"><div class="field"><label>ड्राइविंग लाइसेंस (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="licenseFile" type="file" accept="image/jpeg,image/png,application/pdf"></div>
    <div class="field"><label>Driving Licence की Expiry Date *</label><input id="licenseExpiry" type="date" required></div>
    <div class="field"><label>Aadhaar (अनिवार्य, PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="aadhaarFile" type="file" accept="image/jpeg,image/png,application/pdf"></div></div>
-   <div id="vendorDocs" class="hidden"><div class="field"><label>Aadhaar कार्ड (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="vendorAadhaarFile" type="file" accept="image/jpeg,image/png,application/pdf"></div><div class="notice">वेंडर सत्यापन के लिए केवल Aadhaar कार्ड जमा करें।</div></div>
+   <div id="vendorDocs" class="hidden"><div class="field"><label>Agency का नाम *</label><input id="vendorAgencyName" maxlength="160" placeholder="Travel Agency का नाम"></div><div class="field"><label>मालिक / अधिकृत व्यक्ति का Aadhaar (PDF/JPG/PNG, अधिकतम 4 MB)</label><input id="vendorAadhaarFile" type="file" accept="image/jpeg,image/png,application/pdf"></div><div class="notice">Admin दस्तावेज़ जाँचने के बाद Travel Agency को Verified Badge मिलेगा।</div></div>
    <button id="verifySubmitBtn" class="btn teal" onclick="submitVerification()">सत्यापन के लिए जमा करें</button>
    </div>
    <div id="verificationSubmittedNote" class="success hidden">आपके सभी जरूरी दस्तावेज़ जमा हो चुके हैं। दोबारा जमा करने की आवश्यकता नहीं है। Admin द्वारा जाँच की स्थिति नीचे दिखाई देगी।</div>
