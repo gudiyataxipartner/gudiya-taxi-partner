@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - feature/marketplace-safety-dec-2026
     paths:
       - .github/workflows/main.yml
