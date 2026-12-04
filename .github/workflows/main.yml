@@ -1100,11 +1100,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add remote-app/index.html remote-app/config.js
-          git commit -m "Publish remotely updateable Gudiya User App screen" || true
-          git push origin HEAD:main
+          # The remote screen is already committed to main by the reviewed PR; do not push a stale workflow checkout.
           curl -fsS -D /tmp/gudiya-remote-headers.txt -o /tmp/gudiya-remote-screen.html "https://raw.githubusercontent.com/gudiyataxipartner/gudiya-taxi-partner/main/remote-app/index.html?check=$(date +%s)"
           grep -Fq 'data-page="account"' /tmp/gudiya-remote-screen.html
           if grep -Fq 'id="homeAccountBtn"' /tmp/gudiya-remote-screen.html; then echo "Remote GitHub screen still contains Home profile button"; exit 1; fi
