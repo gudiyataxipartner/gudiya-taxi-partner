@@ -157,9 +157,11 @@ jobs:
               raise SystemExit("Duty card insertion point missing; refusing to build.")
           content = content.replace(card_anchor, formatter + card_anchor, 1)
           old_posted = "${esc(d.createdAt||d.created_at||'')}"
-          if old_posted not in content:
-              raise SystemExit("Duty posted-at display target missing; refusing to build.")
-          content = content.replace(old_posted, "${esc(formatDutyPostedAt(d.createdAt||d.created_at||''))}", 1)
+          formatted_posted = "${esc(formatDutyPostedAt(d.createdAt||d.created_at||''))}"
+          if old_posted in content:
+              content = content.replace(old_posted, formatted_posted, 1)
+          elif formatted_posted not in content:
+              raise SystemExit("Duty posted-at display target is neither raw nor already formatted; refusing to build.")
 
           html.write_text(content, encoding="utf-8")
           # Duty refresh: ignore SSE connection handshakes and refresh only on real duty changes.
