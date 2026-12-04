@@ -412,7 +412,7 @@ function saveLocalDuty(d){
 }
 function dutyMessage(d){const from=d.pickupCity||d.pickup_city||'पिकअप',to=d.dropCity||d.drop_city||'ड्रॉप',pickupAddress=d.pickupAddress||d.pickup_address||from,dropAddress=d.dropAddress||d.drop_address||to,date=formatDutyDate(d.dutyDate||d.duty_date||''),time=formatDutyTime(d.dutyTime||d.duty_time||d.time||''),vehicle=d.vehicleType||d.vehicle_type||'गाड़ी',payout=d.payoutRupees??d.payout_rupees,role=d.rolePostedAs||d.role_posted_as||'—';return `Gudiya Taxi Partner — पूरी ड्यूटी जानकारी\nपिकअप शहर: ${from}\nपिकअप पता: ${pickupAddress}\nड्रॉप शहर: ${to}\nड्रॉप पता: ${dropAddress}\nतारीख: ${date}\nसमय: ${time}\nगाड़ी: ${vehicle}\nभूमिका: ${role}\nभुगतान: ${payout==null?'तय नहीं':'₹'+payout}\nअन्य जानकारी: ${String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp'?'—':(d.notes||d.notes_private||'—')}\nड्यूटी पोस्ट करने वाले: ${d.posterName||d.poster_name||'Gudiya Taxi Partner'}\nसंपर्क नंबर: ${d.posterPhone||d.poster_phone||'ऐप में देखें'}\n\n🚕 Gudiya Taxi Partner ऐप से जुड़ें!\nड्यूटी पोस्ट करें, नई ड्यूटी खोजें और ड्राइवर/ट्रैवल पार्टनर के साथ काम के अवसर साझा करें।\n\n📲 Gudiya Taxi Partner APK डाउनलोड करें:\nhttps://github.com/gudiyataxipartner/gudiya-taxi-partner/releases/download/latest/gudiya-taxi-partner.apk`} 
 function openPosterWhatsApp(id){const el=document.querySelector('[data-duty-id="'+CSS.escape(String(id))+'"]');if(!el)return;const phone=(el.dataset.posterPhone||'').replace(/\D/g,'');if(!phone){alert('पोस्ट करने वाले का WhatsApp नंबर उपलब्ध नहीं है।');return}const d=window.__gudiyaDuties?.[String(id)]||{};const msg=encodeURIComponent(dutyMessage(d));window.location.href='https://wa.me/91'+phone.slice(-10)+'?text='+msg}
-function shareDutyToNumber(id){const d=window.__gudiyaDuties?.[String(id)];if(!d){alert('ड्यूटी की जानकारी उपलब्ध नहीं है।');return}if(!d.detailsAvailable){alert('पूरी ड्यूटी जानकारी 10 मिनट पूरे होने के बाद ही WhatsApp पर साझा की जा सकेगी।');return}window.location.href='https://wa.me/?text='+encodeURIComponent(dutyMessage(d))}
+function shareDutyToNumber(id){const d=window.__gudiyaDuties?.[String(id)];if(!d){alert('ड्यूटी की जानकारी उपलब्ध नहीं है।');return}if(d.contactLocked){alert('Contact detail membership users ke liye available hai.');return}if(!d.detailsAvailable){alert('ड्यूटी की पूरी जानकारी अभी उपलब्ध नहीं है।');return}window.location.href='https://wa.me/?text='+encodeURIComponent(dutyMessage(d))}
 function callPoster(id){const el=document.querySelector('[data-duty-id="'+CSS.escape(String(id))+'"]');const phone=(el?.dataset.posterPhone||'').replace(/\D/g,'');if(!phone){alert('पोस्ट करने वाले का कॉल नंबर उपलब्ध नहीं है।');return}window.location.href='tel:+91'+phone.slice(-10)}
 function cleanWhatsAppPosterName(value,group){
  let name=String(value||'').trim();
@@ -496,24 +496,6 @@ function apiDutyCard(d){
   ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
  return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${ownerActions}${statusNotice}${editActions}</article>`;
 }
-function updateDutyTimers(){
- document.querySelectorAll('.duty-timer[data-remaining]').forEach(el=>{
-  let n=Number(el.dataset.remaining||0);
-  if(n>0){
-   // Count down the server-provided duration; refresh the card when it expires.
-   n=Math.max(0,n-1);
-   el.dataset.remaining=String(n);
-   el.textContent=n>0?'🔒 पूरी जानकारी खुलने में समय: '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'🔓 10 मिनट पूरे। जानकारी अपडेट हो रही है…';
-   if(n===0){
-    el.dataset.remaining='-1';
-    const search=document.getElementById('search'),mine=document.getElementById('myduties');
-    if(search&&!search.classList.contains('hidden'))renderSearch();
-    else if(mine&&!mine.classList.contains('hidden'))renderMine();
-   }
-  }
- });
-}
-setInterval(updateDutyTimers,1000);
 async function markDutyBooked(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या इस ड्यूटी की बुकिंग पक्की हो गई है? पुष्टि करने पर स्टेटस DUTY BOOKED हो जाएगा।'))return;btn.disabled=true;btn.textContent='स्टेटस अपडेट हो रहा है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/booked',{method:'POST',body:JSON.stringify({})});alert(data.message||'स्टेटस DUTY BOOKED कर दिया गया।');await renderMine();await renderSearch()}catch(e){alert(e.message||'स्टेटस अपडेट नहीं हो सका।');btn.disabled=false;btn.textContent='✅ DUTY BOOKED'}}
 async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी स्वीकार करना चाहते हैं? स्वीकार करने के बाद यह दूसरे ड्राइवरों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='ड्यूटी स्वीकार हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी स्वीकार हो गई।');await renderSearch();await renderMine()}catch(e){alert(e.message||'ड्यूटी स्वीकार नहीं हो सकी।');btn.disabled=false;btn.textContent='यह ड्यूटी स्वीकार करें';await renderSearch()}}
 
