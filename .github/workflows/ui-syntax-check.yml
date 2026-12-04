@@ -24,7 +24,7 @@ jobs:
           python3 - <<'PY'
           import re, pathlib
           html = pathlib.Path("remote-app/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I)
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script\s*>", html, re.I)
           if not scripts:
             raise SystemExit("No inline script blocks found")
           for i, script in enumerate(scripts):
