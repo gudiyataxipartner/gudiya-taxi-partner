@@ -452,7 +452,50 @@ function formatDutyTime(value){
  return String(hour).padStart(2,'0')+':'+m[2]+' '+ampm;
 }
 
-function apiDutyCard(d){const from=d.pickupCity||d.pickup_city||'पिकअप',to=d.dropCity||d.drop_city||'ड्रॉप',isOwner=d.isOwner===true||d.is_owner===true,available=!!d.detailsAvailable||isOwner,payout=d.payoutRupees??d.payout_rupees,id=String(d.id||''),canAccept=!!getToken()&&apiReady()&&['driver','both'].includes(currentUser?.roleMode||currentUser?.role_mode)&&!isOwner&&!d.acceptedByMe&&d.status==='open'&&available&&/^\d+$/.test(id),phone=(d.posterPhone||d.poster_phone||''),isWhatsApp=String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp',ownerName=cleanWhatsAppPosterName(d.posterName||d.poster_name||d.sourcePosterName||d.source_poster_name||'',d.sourceGroup||d.source_group||''),sourceGroup='',createdAt=d.createdAt||d.created_at;let remaining=(d.isOwner===true||d.is_owner===true)?null:d.freeWindowSecondsRemaining;if(remaining!==null&&remaining!==undefined){remaining=Math.max(0,Math.ceil(Number(remaining)||0));}window.__gudiyaDuties=window.__gudiyaDuties||{};window.__gudiyaDuties[id]=d;const contact=isOwner?`<div class="success duty-contact" style="margin-top:10px">✅ यह आपकी पोस्ट की गई ड्यूटी है। आप पर 10 मिनट का लॉक लागू नहीं है।</div>`:!available?`<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" disabled>🔒 10 मिनट बाद कॉल</button><button class="btn" disabled>🔒 10 मिनट बाद WhatsApp</button></div>`:phone?`<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" onclick="callPoster('${esc(id)}')">📞 कॉल करें</button><button class="btn" onclick="openPosterWhatsApp('${esc(id)}')">🟢 ड्यूटी की जानकारी WhatsApp करें</button></div>`:`<div class="notice duty-contact" style="margin-top:10px">✅ 10 मिनट पूरे हो चुके हैं, लेकिन इस ड्यूटी के संदेश में संपर्क मोबाइल नंबर उपलब्ध नहीं है।</div>`;const accept=canAccept?'<button class="btn teal" style="margin-top:10px" onclick="acceptDuty(\''+esc(id)+'\',this)">✅ ड्यूटी स्वीकार करें</button>':'';const share=`<button class="btn outline" style="margin-top:8px" ${available?'':'disabled'} onclick="shareDutyToNumber('${esc(id)}')">${available?'↗️ पूरी ड्यूटी किसी भी WhatsApp नंबर पर शेयर करें':'🔒 10 मिनट बाद पूरी ड्यूटी WhatsApp पर शेयर करें'}</button>`;const timer=remaining!==null&&remaining!==undefined&&Number(remaining)>0?`<div class="notice duty-timer" data-remaining="${Math.max(0,Number(remaining)||0)}">🔒 पूरी जानकारी खुलने में समय: ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}</div>`:'';return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3><div class="route duty-address"><div><b>पिकअप:</b> ${available?esc(d.pickupAddress||d.pickup_address||from):esc(from)}<br><b>ड्रॉप:</b> ${available?esc(d.dropAddress||d.drop_address||to):esc(to)}</div></div><div class="meta"><span class="tag">${esc(d.vehicleType||d.vehicle_type||'गाड़ी')}</span><span class="tag">🚕 ${esc(({one_way:"ONE WAY",round_trip:"ROUND TRIP",local_booking:"LOCAL BOOKING"})[d.tripType||d.trip_type]||"ONE WAY")}</span><span class="tag">📅 ${esc(formatDutyDate(d.dutyDate||d.duty_date||''))}</span><span class="tag">🕒 ${esc(formatDutyTime(d.dutyTime||d.duty_time||d.time||''))}</span><span class="tag duty-payout">${payout==null?'भुगतान तय नहीं':'₹'+esc(Number(payout).toLocaleString('en-IN'))}</span><span class="tag">${esc(roleHindi(d.rolePostedAs||d.role_posted_as||'driver'))}</span><span class="tag">${esc(d.status==='booked'?'DUTY BOOKED':d.status||'open')}</span></div>${available?(isWhatsApp?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName||'नाम उपलब्ध नहीं')}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:`<div class="notice duty-notes">जानकारी: ${esc(d.notes||d.notes_private||'—')}</div>${ownerName?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName)}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:''}`):'<div class="notice">'+esc(getRemoteAppMessage('unpaidDutyLock','गैर-सदस्य के लिए पूरी जानकारी पहले 10 मिनट लॉक रहेगी। 10 मिनट बाद अपने-आप खुल जाएगी; सदस्य को पूरी जानकारी तुरंत दिखेगी।\n💳 पूरी जानकारी तुरंत पाने के लिए अपने अकाउंट को रिचार्ज करें।')).replace(/\n/g,'<br>')+'</div>'}${timer}<div class="notice">पोस्ट: ${esc(formatDutyPostedAt(d.createdAt||d.created_at||''))}</div>${contact}${accept}${share}${isOwner&&(d.status==='accepted'||d.status==='open')?`<button class="btn teal" style="margin-top:10px" onclick="markDutyBooked('${esc(id)}',this)">✅ DUTY BOOKED</button><div class="notice">फोन, WhatsApp या ऐप से बुकिंग पक्की होने पर यहाँ दबाकर DUTY BOOKED करें।</div>`:''}${d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':''}${isOwner&&d.status==='open'&&/^\d+$/.test(id)?`<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:''}${d.status==='cancelled'?'<div class="warn">यह ड्यूटी कैंसल हो चुकी है।</div>':''}${d.acceptedByMe?'<div class="success">आपने यह ड्यूटी स्वीकार की है।</div>':''}</article>`}
+function apiDutyCard(d){
+ const from=d.pickupCity||d.pickup_city||'पिकअप';
+ const to=d.dropCity||d.drop_city||'ड्रॉप';
+ const isOwner=d.isOwner===true||d.is_owner===true;
+ const summaryOnly=d.contactLocked===true&&!isOwner;
+ const available=!!d.detailsAvailable||isOwner;
+ const id=String(d.id||'');
+ const payout=d.payoutRupees??d.payout_rupees;
+ const phone=summaryOnly?'':String(d.posterPhone||d.poster_phone||'');
+ const isWhatsApp=!summaryOnly&&String(d.sourceType||d.source_type||'').toLowerCase()==='whatsapp';
+ const ownerName=summaryOnly?'':cleanWhatsAppPosterName(d.posterName||d.poster_name||d.sourcePosterName||d.source_poster_name||'',d.sourceGroup||d.source_group||'');
+ const canAccept=!!getToken()&&apiReady()&&['driver','both'].includes(currentUser?.roleMode||currentUser?.role_mode)&&!isOwner&&!d.acceptedByMe&&d.status==='open'&&available&&d.canAccept===true&&/^\\d+$/.test(id);
+ window.__gudiyaDuties=window.__gudiyaDuties||{};
+ window.__gudiyaDuties[id]=d;
+ const contact=isOwner
+  ? '<div class="success duty-contact" style="margin-top:10px">✅ यह आपकी पोस्ट की गई ड्यूटी है।</div>'
+  : summaryOnly
+   ? '<div class="warn duty-contact" style="margin-top:10px">🔒 Contact detail membership users ke liye available hai.</div>'
+   : phone
+    ? `<div class="row duty-contact" style="margin-top:10px"><button class="btn teal" onclick="callPoster('${esc(id)}')">📞 कॉल करें</button><button class="btn" onclick="openPosterWhatsApp('${esc(id)}')">🟢 ड्यूटी की जानकारी WhatsApp करें</button></div>`
+    : '<div class="notice duty-contact" style="margin-top:10px">इस ड्यूटी में संपर्क मोबाइल नंबर उपलब्ध नहीं है।</div>';
+ const accept=canAccept
+  ? '<button class="btn teal" style="margin-top:10px" onclick="acceptDuty(\''+esc(id)+'\',this)">✅ ड्यूटी स्वीकार करें</button>'
+  : '';
+ const share=summaryOnly?'':`<button class="btn outline" style="margin-top:8px" ${available?'':'disabled'} onclick="shareDutyToNumber('${esc(id)}')">${available?'↗️ पूरी ड्यूटी किसी भी WhatsApp नंबर पर शेयर करें':'ड्यूटी शेयर करने की सुविधा उपलब्ध नहीं'}</button>`;
+ const vehicleTag='<span class="tag">'+esc(d.vehicleType||d.vehicle_type||'गाड़ी')+'</span>';
+ const dateTag='<span class="tag">📅 '+esc(formatDutyDate(d.dutyDate||d.duty_date||''))+'</span>';
+ const timeTag='<span class="tag">🕒 '+esc(formatDutyTime(d.dutyTime||d.duty_time||d.time||''))+'</span>';
+ const fullTags=`<span class="tag">🚕 ${esc(({one_way:"ONE WAY",round_trip:"ROUND TRIP",local_booking:"LOCAL BOOKING"})[d.tripType||d.trip_type]||"ONE WAY")}</span><span class="tag duty-payout">${payout==null?'भुगतान तय नहीं':'₹'+esc(Number(payout).toLocaleString('en-IN'))}</span><span class="tag">${esc(roleHindi(d.rolePostedAs||d.role_posted_as||'driver'))}</span><span class="tag">${esc(d.status==='booked'?'DUTY BOOKED':d.status||'open')}</span>`;
+ const meta=summaryOnly?vehicleTag+dateTag+timeTag:vehicleTag+fullTags+dateTag+timeTag;
+ const route=`<div class="route duty-address"><div><b>पिकअप:</b> ${esc(summaryOnly?from:(available?(d.pickupAddress||d.pickup_address||from):from))}<br><b>ड्रॉप:</b> ${esc(summaryOnly?to:(available?(d.dropAddress||d.drop_address||to):to))}</div></div>`;
+ const privateInfo=summaryOnly?'':available
+  ?(isWhatsApp
+    ? `<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName||'नाम उपलब्ध नहीं')}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`
+    : `<div class="notice duty-notes">जानकारी: ${esc(d.notes||d.notes_private||'—')}</div>${ownerName?`<div class="notice duty-poster">पोस्ट करने वाले: <b>${esc(ownerName)}</b> · ${esc(phone||'मोबाइल नंबर उपलब्ध नहीं')}</div>`:''}`)
+  :'';
+ const postedAt=summaryOnly?'':'<div class="notice">पोस्ट: '+esc(formatDutyPostedAt(d.createdAt||d.created_at||''))+'</div>';
+ const ownerActions=isOwner&&(d.status==='accepted'||d.status==='open')
+  ? `<button class="btn teal" style="margin-top:10px" onclick="markDutyBooked('${esc(id)}',this)">✅ DUTY BOOKED</button><div class="notice">फोन, WhatsApp या ऐप से बुकिंग पक्की होने पर यहाँ दबाकर DUTY BOOKED करें।</div>`:'';
+ const statusNotice=!summaryOnly&&d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':'';
+ const editActions=isOwner&&d.status==='open'&&/^\\d+$/.test(id)
+  ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
+ return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${ownerActions}${statusNotice}${editActions}</article>`;
+}
 function updateDutyTimers(){
  document.querySelectorAll('.duty-timer[data-remaining]').forEach(el=>{
   let n=Number(el.dataset.remaining||0);
