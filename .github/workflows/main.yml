@@ -1047,16 +1047,13 @@ jobs:
               raise SystemExit("Native APK update check is missing or duplicated.")
 
           # Make the new-version prompt mandatory: no Later button, no dismissal.
-          update_dialog_old = """                        .setCancelable(true)
-                        .setNegativeButton("बाद में", (dialog, which) -> dialog.dismiss())
-                        .setPositiveButton("Update Now", (dialog, which) -> {"""
-          update_dialog_new = """                        .setCancelable(false)
-                        .setPositiveButton("अभी अपडेट करें", (dialog, which) -> {"""
-          if java.count(update_dialog_old) != 1:
-              raise SystemExit("Could not uniquely locate the native update dialog; refusing to change it.")
-          java = java.replace(update_dialog_old, update_dialog_new, 1)
-          if update_dialog_old in java or "Update Now" in java:
-              raise SystemExit("Native update dialog was not converted to the required mandatory prompt.")
+          update_dialog_pattern = re.compile(
+              r'\\.setCancelable\\(true\\)\\s*\\.setNegativeButton\\("बाद में",\\s*\\(dialog,\\s*which\\)\\s*->\\s*dialog\\.dismiss\\(\\)\\)\\s*\\.setPositiveButton\\("Update Now",'
+          )
+          update_dialog_replacement = '.setCancelable(false)\\n                        .setPositiveButton("अभी अपडेट करें",'
+          java, update_dialog_count = update_dialog_pattern.subn(update_dialog_replacement, java, count=1)
+          if update_dialog_count != 1 or 'setNegativeButton("बाद में"' in java or "Update Now" in java:
+              raise SystemExit("Native update dialog did not match the safe mandatory-update pattern.")
           activity.write_text(java, encoding="utf-8")
 
           # Make this one-time bootstrap build newer than the currently published
@@ -1113,11 +1110,9 @@ jobs:
                           original = original.replace(new_load, new_load + "\n        checkForAppUpdate();", 1)
                       if original.count("checkForAppUpdate();") != 1:
                           raise SystemExit("Native update check in source ZIP is missing or duplicated.")
-                      if original.count(update_dialog_old) != 1:
-                          raise SystemExit("Could not uniquely patch the source ZIP native update dialog.")
-                      original = original.replace(update_dialog_old, update_dialog_new, 1)
-                      if update_dialog_old in original or "Update Now" in original:
-                          raise SystemExit("Source ZIP native update dialog did not become mandatory.")
+                      original, zip_update_dialog_count = update_dialog_pattern.subn(update_dialog_replacement, original, count=1)
+                      if zip_update_dialog_count != 1 or 'setNegativeButton("बाद में"' in original or "Update Now" in original:
+                          raise SystemExit("Source ZIP native update dialog did not match the mandatory-update pattern.")
                       data = original.encode("utf-8")
                   target.writestr(item, data)
               target.writestr(asset_dir + "/bootstrap.html", bootstrap.encode("utf-8"))
