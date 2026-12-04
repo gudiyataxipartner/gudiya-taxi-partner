@@ -663,6 +663,7 @@ function apiDutyCard(d){
  const postedAt=summaryOnly?'':'<div class="notice">पोस्ट: '+esc(formatDutyPostedAt(d.createdAt||d.created_at||''))+'</div>';
  const historyAction=!summaryOnly&&(isOwner||d.acceptedByMe===true)&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="viewDutyHistory(\''+esc(id)+'\')">📋 Duty History</button>':'';
  const reportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(String(d.posterUserId||''))?'<button class="btn outline" style="margin-top:8px" onclick="openMemberReport(\''+esc(d.posterUserId)+'\',\''+esc(id)+'\')">⚑ Report Member</button>':'';
+ const dutyReportAction=!summaryOnly&&!isOwner&&/^\d+$/.test(id)?'<button class="btn outline" style="margin-top:8px" onclick="reportDuty(\''+esc(id)+'\',this)">⚑ Report Duty</button>':'';
  const dutyRef='<div class="notice">Duty ID: GTP-'+esc(id)+'</div>';
 
  const ownerActions=isOwner&&(d.status==='accepted'||d.status==='open')
@@ -670,10 +671,31 @@ function apiDutyCard(d){
  const statusNotice=!summaryOnly&&d.status==='booked'?'<div class="success">✅ DUTY BOOKED — ड्यूटी बुक हो चुकी है।</div>':'';
  const editActions=isOwner&&d.status==='open'&&/^\\d+$/.test(id)
   ? `<div class="row" style="margin-top:10px"><button class="btn outline" onclick="editDuty('${esc(id)}')">✏️ UPDATE / EDIT</button><button class="btn" style="background:#ffe9e7;color:#a12820" onclick="cancelDuty('${esc(id)}',this)">✖ DUTY CANCEL</button></div><div class="notice">स्वीकार होने से पहले ही ड्यूटी अपडेट या कैंसल की जा सकती है।</div>`:'';
- return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${historyAction}${reportAction}${ownerActions}${statusNotice}${editActions}</article>`;
+ return `<article class="duty" data-duty-id="${esc(id)}" data-poster-phone="${esc(phone)}"><h3>${esc(from)} → ${esc(to)}</h3>${dutyRef}${route}<div class="meta">${meta}</div>${privateInfo}${postedAt}${contact}${accept}${share}${historyAction}${reportAction}${dutyReportAction}${ownerActions}${statusNotice}${editActions}</article>`;
 }
 async function markDutyBooked(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या इस ड्यूटी की बुकिंग पक्की हो गई है? पुष्टि करने पर स्टेटस DUTY BOOKED हो जाएगा।'))return;btn.disabled=true;btn.textContent='स्टेटस अपडेट हो रहा है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/booked',{method:'POST',body:JSON.stringify({})});alert(data.message||'स्टेटस DUTY BOOKED कर दिया गया।');await renderMine();await renderSearch()}catch(e){alert(e.message||'स्टेटस अपडेट नहीं हो सका।');btn.disabled=false;btn.textContent='✅ DUTY BOOKED'}}
 async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!apiReady())return;if(!confirm('क्या आप यह ड्यूटी स्वीकार करना चाहते हैं? स्वीकार करने के बाद यह दूसरे ड्राइवरों को उपलब्ध नहीं रहेगी।'))return;btn.disabled=true;btn.textContent='ड्यूटी स्वीकार हो रही है…';try{const data=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({})});alert(data.message||'ड्यूटी स्वीकार हो गई।');await renderSearch();await renderMine()}catch(e){alert(e.message||'ड्यूटी स्वीकार नहीं हो सकी।');btn.disabled=false;btn.textContent='यह ड्यूटी स्वीकार करें';await renderSearch()}}
+
+async function reportDuty(id,btn){
+ if(!/^\d+$/.test(String(id)))return;
+ if(!getToken()||!apiReady()){alert('ड्यूटी रिपोर्ट करने के लिए पहले लॉगिन करें।');show('account');return;}
+ const choice=prompt('ड्यूटी रिपोर्ट करने का कारण चुनें:\\n1. Fake Duty / नकली ड्यूटी\\n2. गलत मोबाइल नंबर\\n3. गलत ड्यूटी जानकारी\\n4. Spam / बार-बार पोस्ट\\n5. अन्य','1');
+ if(choice===null)return;
+ const reasons={'1':'fake_duty','2':'wrong_contact','3':'misleading_details','4':'spam','5':'other'};
+ const reason=reasons[String(choice).trim()];
+ if(!reason){alert('कृपया 1 से 5 के बीच सही कारण चुनें।');return;}
+ const details=(prompt('समस्या का विवरण लिखें (वैकल्पिक):','')||'').trim().slice(0,1000);
+ if(!confirm('क्या आप इस ड्यूटी की रिपोर्ट Admin को भेजना चाहते हैं?'))return;
+ if(btn){btn.disabled=true;btn.textContent='रिपोर्ट भेजी जा रही है…';}
+ try{
+  const result=await apiRequest('/api/duties/'+encodeURIComponent(id)+'/report',{method:'POST',body:JSON.stringify({reason,details})});
+  alert(result.message||'रिपोर्ट Admin को भेज दी गई है।');
+ }catch(e){
+  alert(e.message||'रिपोर्ट भेजी नहीं जा सकी।');
+  if(btn){btn.disabled=false;btn.textContent='⚑ Report Duty';}
+ }
+}
+
 
 function filterDutyResults(list){const date=document.getElementById('qdate')?.value||'',vehicle=document.getElementById('qvehicle')?.value||'';const patterns={sedan:/(sedan|सेडान|dzire|swift)/i,hatchback:/(hatchback|हैचबैक)/i,suv:/(suv|एसयूवी|xylo|tavera|ertiga)/i,innova:/(innova|इनोवा)/i,ertiga:/(ertiga|अर्टिगा)/i,dzire:/(dzire|swift|डिजायर)/i,tempo:/(tempo|traveller|टेम्पो)/i,other:/^(अन्य|other)$/i};return list.filter(d=>{const dd=d.dutyDate||d.duty_date||'',vv=String(d.vehicleType||d.vehicle_type||'');return (!date||String(dd).slice(0,10)===date)&&(!vehicle||(patterns[vehicle]?patterns[vehicle].test(vv):true))})}
 function clearDutySearch(){['qfrom','qto','qdate'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const v=document.getElementById('qvehicle');if(v)v.value='';renderSearch()}
