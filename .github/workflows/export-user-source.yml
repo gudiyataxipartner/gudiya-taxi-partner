@@ -1,0 +1,64 @@
+name: Export User App source for controlled marketplace update
+
+on:
+  push:
+    branches:
+      - feature/marketplace-safety-dec-2026
+    paths:
+      - ".github/workflows/export-user-source.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Extract User App source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Gudiya-Taxi-Partner-New-Project.zip
+          rm -rf extracted user-source
+          mkdir -p extracted user-source
+          unzip -q Gudiya-Taxi-Partner-New-Project.zip -d extracted
+          ROOT="$(find extracted -type f -path '*/app/src/main/assets/index.html' -print -quit)"
+          if [ -z "$ROOT" ]; then
+            echo "Bundled User App index.html was not found."
+            exit 1
+          fi
+          PROJECT="$(dirname "$(dirname "$(dirname "$(dirname "$ROOT")")")")"
+          ASSETS="$(dirname "$ROOT")"
+          MAIN="$(find "$PROJECT/app/src/main/java" -type f \\( -name MainActivity.java -o -name MainActivity.kt \\) -print -quit)"
+          GRADLE="$PROJECT/app/build.gradle.kts"
+          MANIFEST="$PROJECT/app/src/main/AndroidManifest.xml"
+          test -s "$MAIN"
+          test -s "$GRADLE"
+          test -s "$MANIFEST"
+          cp "$ROOT" user-source/index.html
+          [ ! -f "$ASSETS/config.js" ] || cp "$ASSETS/config.js" user-source/config.js
+          [ ! -f "$ASSETS/bootstrap.html" ] || cp "$ASSETS/bootstrap.html" user-source/bootstrap.html
+          cp "$MAIN" user-source/MainActivity.source
+          cp "$GRADLE" user-source/app-build.gradle.kts
+          cp "$MANIFEST" user-source/AndroidManifest.xml
+          echo "User source exported from $PROJECT"
+          wc -c user-source/*
+          grep -n 'webView.loadUrl' user-source/MainActivity.source
+      - name: Commit source snapshot to feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add user-source/
+          if git diff --cached --quiet; then
+            echo "User source snapshot unchanged."
+            exit 0
+          fi
+          git commit -m "Export bundled User App source for controlled update"
+          git push origin "HEAD:\${{ github.ref_name }}"
