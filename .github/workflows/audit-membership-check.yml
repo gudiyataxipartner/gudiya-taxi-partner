@@ -1,0 +1,52 @@
+name: Audit User App Branch Checks
+
+on:
+  push:
+    branches:
+      - "audit/membership-and-privacy-20261204"
+    paths:
+      - "remote-app/index.html"
+      - ".github/workflows/audit-membership-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Extract and parse inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, flags=re.I)
+          scripts = [s for s in scripts if s.strip()]
+          if not scripts:
+              raise SystemExit("No inline scripts found.")
+          out = Path("/tmp/gudiya-inline-js")
+          out.mkdir(parents=True, exist_ok=True)
+          for i, script in enumerate(scripts):
+              (out / f"script-{i:02d}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline scripts.")
+          PY
+          for file in /tmp/gudiya-inline-js/*.js; do
+            node --check "$file"
+          done
+      - name: Verify monthly membership presentation
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("remote-app/index.html").read_text(encoding="utf-8")
+          assert "₹51 मासिक भुगतान करें" in html
+          assert "₹151" not in html and "₹301" not in html
+          assert "const amount=selectedUpiPlan===1?51:null;" in html
+          print("User App ₹51 monthly membership UI checks passed.")
+          PY
