@@ -35,7 +35,8 @@
    <button class="action" onclick="show('myduties')"><span class="emoji">🗂️</span><strong>मेरी ड्यूटी</strong><small>अपनी ड्यूटी देखें</small></button>
    <button class="action" onclick="show('account')"><span class="emoji">👤</span><strong>मेरा अकाउंट</strong><small>प्रोफाइल और सदस्यता</small></button>
   </div>
-  <div class="section-title">मासिक सदस्यता</div>
+  <div id="homeMembershipSection" class="hidden">
+   <div class="section-title">मासिक सदस्यता</div>
   <div class="card plan"><div class="plan-top"><div><div style="font-weight:900">सदस्यता योजना</div><div class="price">₹51 <small>/ 1 महीना</small></div></div><span class="pill">सुरक्षित भुगतान</span></div><p>ज़्यादा ड्यूटी के अवसर, बेहतर सुविधा और भरोसेमंद नेटवर्क से जुड़ें। अपनी ज़रूरत के अनुसार प्लान चुनें।</p><div class="membership-grid"><div class="membership-option"><div class="term">1 महीना</div><div class="amount">₹51</div><div class="hint">शुरू करने के लिए</div><button class="btn" onclick="show('membership')">चुनें</button></div><div class="membership-option"><div class="term">3 महीने</div><div class="amount">₹151</div><div class="hint">ज़्यादा फायदा</div><button class="btn blue" onclick="show('membership')">चुनें</button></div><div class="membership-option"><div class="term">6 महीने</div><div class="amount">₹301</div><div class="hint">सबसे बढ़िया बचत</div><button class="btn purple" onclick="show('membership')">चुनें</button></div></div><div class="trust-strip"><span>✓ सुरक्षित अकाउंट</span><span>✓ ड्राइवर और ट्रैवल पार्टनर</span><span>✓ पूरे भारत में</span></div></div>
   <div class="section-title">सदस्यता भुगतान</div>
   <div class="card">
@@ -43,6 +44,7 @@
    <p style="margin:0 0 10px;line-height:1.5">सदस्यता का भुगतान BharatPe UPI से किया जा सकता है। प्लान चुनें, UPI ऐप में भुगतान करें और UTR / Transaction ID जमा करें। बैंक/UPI में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>
    <button class="btn teal" onclick="show('membership')">सदस्यता प्लान देखें</button>
    <div class="notice" style="margin-top:10px">भुगतान जमा होने पर Admin BharatPe/UPI में रकम और UTR की पुष्टि करेगा।</div>
+  </div>
   </div>
   <div class="section-title">ग्राहक सहायता</div>
   <div class="card"><h3 style="margin-top:0">हमसे संपर्क करें</h3><p style="margin:8px 0;line-height:1.6;overflow-wrap:anywhere">📞 फोन: <a href="tel:+919602691345" style="color:var(--teal);font-weight:800">+91 96026 91345</a></p><p style="margin:8px 0;line-height:1.6;overflow-wrap:anywhere">📞 अतिरिक्त संपर्क: <a href="tel:+918854829431" style="color:var(--teal);font-weight:800">+91 88548 29431</a></p><p style="margin:8px 0;line-height:1.5">📍 ऑफिस: Near RTDC, Government Hostel, Jaipur</p><p class="notice">यह संपर्क विवरण ऐप मालिक द्वारा दिया गया है।</p></div>
@@ -120,6 +122,33 @@ const TOKEN_KEY = 'gudiya_api_token';
 const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
 const apiReady = () => /^https:\/\//i.test(API_BASE);
 let currentUser = null;
+let membershipStatusLoaded = false;
+let currentMembershipActive = false;
+let verificationStatusLoaded = false;
+
+function updateHomeMembershipVisibility() {
+  const section = document.getElementById('homeMembershipSection');
+  if (!section) return;
+  const signed = !!getToken() && !!currentUser;
+  section.classList.toggle('hidden', signed && (!membershipStatusLoaded || currentMembershipActive));
+}
+
+function verificationIsComplete(user) {
+  const role = String(user?.roleMode || user?.role_mode || 'driver').toLowerCase();
+  const driverStatus = String(user?.driverVerification || user?.driver_verification || 'not_submitted').toLowerCase();
+  const vendorStatus = String(user?.vendorVerification || user?.vendor_verification || 'not_submitted').toLowerCase();
+  const needsDriver = role === 'driver' || role === 'both';
+  const needsVendor = role === 'vendor' || role === 'both';
+  return (!needsDriver || driverStatus === 'approved') && (!needsVendor || vendorStatus === 'approved');
+}
+
+function updateVerificationCardVisibility() {
+  const card = document.getElementById('verificationCard');
+  if (!card) return;
+  const signed = !!getToken() && !!currentUser;
+  const showVerification = signed && verificationStatusLoaded && !verificationIsComplete(currentUser);
+  card.classList.toggle('hidden', !showVerification);
+}
 let authMode = 'login';
 let editingDutyId = null;
 function apiStatus(){const e=document.getElementById('apiStatus');if(!e)return;e.className=apiReady()?'success':'warn';e.textContent=apiReady()?'सर्वर कनेक्शन तैयार है।':'सर्वर URL सेट नहीं है। config.js में HTTPS API URL जाँचें।'}
@@ -161,17 +190,126 @@ if (document.readyState === 'loading') {
 function setAuthMessage(msg,ok=false){const e=document.getElementById('authMessage');if(e){e.className=ok?'success':'status-line';e.textContent=msg}}
 function deviceId(){let id=localStorage.getItem('gudiya_device_id');if(!id){id=(crypto.randomUUID?crypto.randomUUID():('gudiya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));localStorage.setItem('gudiya_device_id',id)}return id}
 function roleHindi(role){return role==='driver'?'ड्राइवर':role==='vendor'?'वेंडर':'ड्राइवर और वेंडर दोनों'}
-function updateUserUI(u){currentUser=u||null;const signed=!!getToken()&&!!currentUser;const homeAccountBtn=document.getElementById('homeAccountBtn');if(homeAccountBtn)homeAccountBtn.textContent=signed?'👤 प्रोफाइल / लॉगआउट':'👤 लॉगिन / रजिस्टर';document.getElementById('signedInSummary').classList.toggle('hidden',!signed);document.getElementById('authCard').classList.toggle('hidden',signed);document.getElementById('verificationCard').classList.toggle('hidden',!signed);document.getElementById('logoutBtn').classList.toggle('hidden',!signed);const greet=document.getElementById('homeGreeting'),sub=document.getElementById('homeSubGreeting'),details=document.getElementById('homeProfileDetails'),homeDetails=document.getElementById('homeProfileDetailsHome');sub.textContent='हर साथी की अपनी पहचान, हर रिश्ते में विश्वास — यही है Gudiya Taxi Partner की खास बात।';if(signed){greet.textContent='प्रिय '+(u.name||'यूज़र')+' जी, Gudiya Taxi Partner में आपका हार्दिक स्वागत है!';document.getElementById('signedInSummary').textContent='नाम: '+(u.name||'—')+' · संपर्क: '+(u.phone||'—');details.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';if(homeDetails)homeDetails.innerHTML='<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>'+esc(u.name||'—')+'</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:'+esc(u.phone||'')+'">'+esc(u.phone||'—')+'</a></strong></div></div>';}else{greet.textContent='Gudiya Taxi Partner में आपका स्वागत है!';details.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';if(homeDetails)homeDetails.textContent='लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';}const role=u&&(u.roleMode||u.role_mode);if(role&&document.getElementById('role'))document.getElementById('role').value=role==='vendor'?'वेंडर':'ड्राइवर';updateVerificationForm();connectDutyEvents();}
+function updateUserUI(u) {
+  currentUser = u || null;
+  const signed = !!getToken() && !!currentUser;
+  if (!signed) {
+    verificationStatusLoaded = false;
+  } else if (
+    u.driverVerification !== undefined ||
+    u.driver_verification !== undefined ||
+    u.vendorVerification !== undefined ||
+    u.vendor_verification !== undefined
+  ) {
+    verificationStatusLoaded = true;
+  }
+  updateHomeMembershipVisibility();
+  updateVerificationCardVisibility();
+  const homeAccountBtn = document.getElementById('homeAccountBtn');
+  if (homeAccountBtn) homeAccountBtn.textContent = signed ? '👤 प्रोफाइल / लॉगआउट' : '👤 लॉगिन / रजिस्टर';
+  document.getElementById('signedInSummary').classList.toggle('hidden', !signed);
+  document.getElementById('authCard').classList.toggle('hidden', signed);
+  document.getElementById('logoutBtn').classList.toggle('hidden', !signed);
+  const greet = document.getElementById('homeGreeting');
+  const sub = document.getElementById('homeSubGreeting');
+  const details = document.getElementById('homeProfileDetails');
+  const homeDetails = document.getElementById('homeProfileDetailsHome');
+  sub.textContent = 'हर साथी की अपनी पहचान, हर रिश्ते में विश्वास — यही है Gudiya Taxi Partner की खास बात।';
+  if (signed) {
+    greet.textContent = 'प्रिय ' + (u.name || 'यूज़र') + ' जी, Gudiya Taxi Partner में आपका हार्दिक स्वागत है!';
+    document.getElementById('signedInSummary').textContent = 'नाम: ' + (u.name || '—') + ' · संपर्क: ' + (u.phone || '—');
+    details.innerHTML = '<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>' + esc(u.name || '—') + '</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:' + esc(u.phone || '') + '">' + esc(u.phone || '—') + '</a></strong></div></div>';
+    if (homeDetails) homeDetails.innerHTML = '<div class="profile-grid"><div class="profile-item"><span>👤 नाम</span><strong>' + esc(u.name || '—') + '</strong></div><div class="profile-item"><span>📱 संपर्क नंबर</span><strong><a href="tel:' + esc(u.phone || '') + '">' + esc(u.phone || '—') + '</a></strong></div></div>';
+  } else {
+    greet.textContent = 'Gudiya Taxi Partner में आपका स्वागत है!';
+    details.textContent = 'लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';
+    if (homeDetails) homeDetails.textContent = 'लॉगिन करने पर आपका नाम और संपर्क नंबर यहाँ दिखेगा।';
+  }
+  const role = u && (u.roleMode || u.role_mode);
+  if (role && document.getElementById('role')) document.getElementById('role').value = role === 'vendor' ? 'वेंडर' : 'ड्राइवर';
+  updateVerificationForm();
+  connectDutyEvents();
+}
 function verificationHindi(s){return ({not_submitted:'दस्तावेज़ जमा नहीं',pending:'जाँच जारी',approved:'सत्यापित',rejected:'फिर से दस्तावेज़ जमा करें'})[s]||s}
 function setAuthMode(mode,clear=true){authMode=mode==='register'?'register':'login';document.getElementById('registerNameField').classList.toggle('hidden',authMode!=='register');document.getElementById('registerRoleField').classList.toggle('hidden',authMode!=='register');document.getElementById('registerReferralField').classList.toggle('hidden',authMode!=='register');document.getElementById('loginModeBtn').className=authMode==='login'?'btn teal':'btn outline';document.getElementById('registerModeBtn').className=authMode==='register'?'btn teal':'btn outline';document.getElementById('authSubmitBtn').textContent=authMode==='login'?'लॉगिन करें':'अकाउंट बनाएँ';document.getElementById('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';if(clear){['authName','authPhone','authPassword','authReferralCode'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMessage(authMode==='login'?'अपना मोबाइल नंबर और पासवर्ड भरें।':'नाम, मोबाइल, पासवर्ड और अकाउंट की भूमिका चुनें।');}}
 async function submitAuth(){const btn=document.getElementById('authSubmitBtn');if(btn.disabled)return;btn.disabled=true;const old=btn.textContent;btn.textContent=authMode==='login'?'लॉगिन हो रहा है…':'अकाउंट बन रहा है…';try{const phone=(document.getElementById('authPhone').value||'').trim(),password=document.getElementById('authPassword').value||'';if(!/^[6-9]\d{9}$/.test(phone)||password.length<1)throw new Error('सही 10 अंकों का मोबाइल नंबर और पासवर्ड भरें।');let d;if(authMode==='register'){const name=(document.getElementById('authName').value||'').trim(),roleMode=document.getElementById('accountRole').value;if(name.length<2||password.length<8)throw new Error('नाम भरें और कम से कम 8 अक्षर का पासवर्ड रखें।');const referralCode=(document.getElementById('authReferralCode').value||'').trim().toUpperCase();d=await apiRequest('/api/auth/password/register',{method:'POST',body:JSON.stringify({name,phone,password,roleMode,deviceId:deviceId(),referralCode})});}else{d=await apiRequest('/api/auth/password/login',{method:'POST',body:JSON.stringify({phone,password,deviceId:deviceId()})});}applyLogin(d,phone);}catch(e){setAuthMessage(e.message); }finally{btn.disabled=false;btn.textContent=old;}}
-function applyLogin(d,phone){localStorage.setItem(TOKEN_KEY,d.token);const u=d.user||{};u.phone=u.phone||phone;u.roleMode=u.roleMode||u.role_mode||'both';currentUser=u;setAuthMessage('लॉगिन सफल।',true);setAuthMode('login',true);updateUserUI(u);requestPushRegistration();refreshProfile();show('home')}
-async function refreshProfile(){if(!getToken()||!apiReady())return;requestPushRegistration();try{const d=await apiRequest('/api/me');updateUserUI(d.user||{});await refreshVerificationStatus();await refreshReferrals();}catch(e){if(/session|login required/i.test(e.message)){localStorage.removeItem(TOKEN_KEY);updateUserUI(null);show('account');setAuthMessage('सेशन खत्म हो गया है। दोबारा लॉगिन करें।');}}}
-async function refreshVerificationStatus(){if(!getToken()||!apiReady())return;const box=document.getElementById('verificationStatus');try{const d=await apiRequest('/api/driver-verification');const docs=d.documents||[];box.className=d.driverVerification==='approved'?'success':d.driverVerification==='rejected'?'warn':'status-line';box.textContent='ड्राइवर: '+verificationHindi(d.driverVerification||'not_submitted')+' · वेंडर: '+verificationHindi(d.vendorVerification||'not_submitted')+(docs.length?' · दस्तावेज़: '+docs.map(x=>({driving_licence:'ड्राइविंग लाइसेंस',vehicle_rc:'वाहन RC',aadhaar:'Aadhaar',vendor_aadhaar:'वेंडर Aadhaar',vendor_gst:'GST',vendor_pan:'बिज़नेस PAN'}[x.document_type]||x.document_type)+' ('+verificationHindi(x.status)+')').join(', '):'');}catch(e){box.className='status-line';box.textContent='स्थिति लोड नहीं हुई: '+e.message;}}
+function applyLogin(d, phone) {
+  localStorage.setItem(TOKEN_KEY, d.token);
+  membershipStatusLoaded = false;
+  currentMembershipActive = false;
+  verificationStatusLoaded = false;
+  const u = d.user || {};
+  u.phone = u.phone || phone;
+  u.roleMode = u.roleMode || u.role_mode || 'both';
+  currentUser = u;
+  setAuthMessage('लॉगिन सफल।', true);
+  setAuthMode('login', true);
+  updateUserUI(u);
+  requestPushRegistration();
+  refreshProfile();
+  show('home');
+}
+async function refreshProfile() {
+  if (!getToken() || !apiReady()) return;
+  requestPushRegistration();
+  try {
+    const d = await apiRequest('/api/me');
+    updateUserUI(d.user || {});
+    await Promise.all([refreshVerificationStatus(), refreshMembership(), refreshReferrals()]);
+  } catch (e) {
+    if (/session|login required/i.test(e.message)) {
+      localStorage.removeItem(TOKEN_KEY);
+      membershipStatusLoaded = false;
+      currentMembershipActive = false;
+      verificationStatusLoaded = false;
+      updateUserUI(null);
+      show('account');
+      setAuthMessage('सेशन खत्म हो गया है। दोबारा लॉगिन करें।');
+    }
+  }
+}
+async function refreshVerificationStatus() {
+  if (!getToken() || !apiReady()) return;
+  const box = document.getElementById('verificationStatus');
+  try {
+    const d = await apiRequest('/api/driver-verification');
+    const docs = d.documents || [];
+    if (currentUser) {
+      currentUser.driverVerification = d.driverVerification || 'not_submitted';
+      currentUser.vendorVerification = d.vendorVerification || 'not_submitted';
+    }
+    verificationStatusLoaded = true;
+    updateVerificationCardVisibility();
+    box.className = d.driverVerification === 'approved' && d.vendorVerification === 'approved' ? 'success' : d.driverVerification === 'rejected' || d.vendorVerification === 'rejected' ? 'warn' : 'status-line';
+    box.textContent = 'ड्राइवर: ' + verificationHindi(d.driverVerification || 'not_submitted') + ' · वेंडर: ' + verificationHindi(d.vendorVerification || 'not_submitted') + (docs.length ? ' · दस्तावेज़: ' + docs.map(x => ({driving_licence:'ड्राइविंग लाइसेंस',vehicle_rc:'वाहन RC',aadhaar:'Aadhaar',vendor_aadhaar:'वेंडर Aadhaar',vendor_gst:'GST',vendor_pan:'बिज़नेस PAN'}[x.document_type] || x.document_type) + ' (' + verificationHindi(x.status) + ')').join(', ') : '');
+  } catch (e) {
+    updateVerificationCardVisibility();
+    box.className = 'status-line';
+    box.textContent = 'स्थिति लोड नहीं हुई: ' + e.message;
+  }
+}
 async function refreshReferrals(){const card=document.getElementById('referralCard');if(!card)return;if(!getToken()||!apiReady()){card.classList.add('hidden');return;}card.classList.remove('hidden');try{const d=await apiRequest('/api/referrals');const code=d.referralCode||'—',successful=Number(d.successfulReferrals||0),pending=Number(d.pendingReferrals||0),next=d.nextMilestone;document.getElementById('myReferralCode').textContent=code;document.getElementById('refSuccessful').textContent=successful;document.getElementById('refPending').textContent=pending;let msg;if(successful>=50)msg='🎉 आपने 50 सफल रेफरल पूरे कर लिए हैं। कुल 3 महीने की फ्री सदस्यता का रिवॉर्ड लागू होना चाहिए।';else if(successful>=15)msg='बहुत बढ़िया! 15 सफल रेफरल पर 1 महीना फ्री सदस्यता का रिवॉर्ड। अगले लक्ष्य 50 सफल रेफरल हैं — अभी '+(50-successful)+' बाकी।';else msg='15 सफल रेफरल पर 1 महीना फ्री सदस्यता पाने के लिए अभी '+(15-successful)+' सफल रेफरल बाकी हैं।';document.getElementById('refProgress').textContent=msg;}catch(e){document.getElementById('myReferralCode').textContent='उपलब्ध नहीं';document.getElementById('refProgress').textContent='रेफरल जानकारी अभी लोड नहीं हुई: '+e.message;}}
 function copyReferralCode(){const code=document.getElementById('myReferralCode')?.textContent||'';if(!code||code==='—'||code==='लोड हो रहा है…'){alert('Referral Code अभी उपलब्ध नहीं है।');return;}if(navigator.clipboard?.writeText){navigator.clipboard.writeText(code).then(()=>alert('Referral Code कॉपी हो गया: '+code)).catch(()=>alert('आपका Referral Code: '+code));}else alert('आपका Referral Code: '+code);}
 async function shareReferral(){const code=document.getElementById('myReferralCode')?.textContent||'';if(!code||code==='—'||code==='लोड हो रहा है…'){alert('पहले Referral Code लोड होने दें।');return;}const message='🚕 Gudiya Taxi Partner से जुड़ें!\nड्राइवर और ट्रैवल पार्टनर के लिए ड्यूटी और काम के अवसरों का भरोसेमंद प्लेटफॉर्म।\n\nमेरा Referral Code: '+code+'\nनया अकाउंट बनाते समय यह कोड डालें।\n\nऐप डाउनलोड करें: https://github.com/gudiyataxipartner/gudiya-taxi-partner/releases/download/latest/gudiya-taxi-partner.apk';if(navigator.share){try{await navigator.share({title:'Gudiya Taxi Partner',text:message});}catch(e){}}else if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(message);alert('Referral संदेश कॉपी हो गया। अब WhatsApp पर शेयर करें।');}catch(e){alert(message);}}else alert(message);}
-async function logoutApi(){const btn=document.getElementById('logoutBtn');btn.disabled=true;try{if(getToken())await apiRequest('/api/auth/logout',{method:'POST',body:'{}'});}catch(e){}finally{localStorage.removeItem(TOKEN_KEY);currentUser=null;updateUserUI(null);setAuthMode('login',true);btn.disabled=false;show('account');setAuthMessage('लॉगआउट हो गया।',true);}}
+async function logoutApi() {
+  const btn = document.getElementById('logoutBtn');
+  btn.disabled = true;
+  try {
+    if (getToken()) await apiRequest('/api/auth/logout', {method:'POST', body:'{}'});
+  } catch (e) {
+  } finally {
+    localStorage.removeItem(TOKEN_KEY);
+    currentUser = null;
+    membershipStatusLoaded = false;
+    currentMembershipActive = false;
+    verificationStatusLoaded = false;
+    updateUserUI(null);
+    setAuthMode('login', true);
+    btn.disabled = false;
+    show('account');
+    setAuthMessage('लॉगआउट हो गया।', true);
+  }
+}
 const pages=['home','search','post','myduties','account','membership','vehicles'];
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -284,7 +422,21 @@ async function removeAvailableVehicle(id){
   }catch(error){alert('पोस्ट नहीं हटाई गई: '+error.message);}
 }
 
-function show(page){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='search')renderSearch();if(page==='myduties')renderMine();if(page==='membership')refreshMembership();if(page==='vehicles'){setAvailableVehicleDateDefaults();loadAvailableVehicles();}if(page==='account'){apiStatus();if(!getToken())setAuthMode('login',true);else{refreshProfile();}}window.scrollTo(0,0)}
+function show(page) {
+  if (page === 'membership' && currentMembershipActive) page = 'home';
+  pages.forEach(p => document.getElementById(p).classList.toggle('hidden', p !== page));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  if (page === 'search') renderSearch();
+  if (page === 'myduties') renderMine();
+  if (page === 'membership') refreshMembership();
+  if (page === 'vehicles') { setAvailableVehicleDateDefaults(); loadAvailableVehicles(); }
+  if (page === 'account') {
+    apiStatus();
+    if (!getToken()) setAuthMode('login', true);
+    else refreshProfile();
+  }
+  window.scrollTo(0, 0);
+}
 // Duties update through authenticated server-sent events; no 3-second polling.
 function refreshVisibleDutyFeed(){
  if(document.hidden||!getToken()||!apiReady())return;
@@ -495,7 +647,53 @@ async function submitVerification(){const btn=document.getElementById('verifySub
 (function setButtonFeedback(){document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),180)})})();
 
 let selectedUpiPlan=1;function startUpiPayment(months=1){if(window.__gudiyaPaymentPending){alert('आपका भुगतान पहले से Admin के पास Pending है। कृपया सत्यापन पूरा होने तक दूसरा भुगतान न करें।');return}if(!getToken()){alert('पहले अकाउंट में लॉगिन करें।');show('account');return}selectedUpiPlan=Number(months);const amount={1:51,3:151,6:301}[selectedUpiPlan];if(!amount){alert('प्लान सही नहीं है।');return}const form=document.getElementById('upiPaymentForm');form.classList.remove('hidden');document.getElementById('upiUtr').value='';document.getElementById('upiAmountLabel').textContent=(selectedUpiPlan===1?'1 महीना':selectedUpiPlan===3?'3 महीने':'6 महीने')+' का प्लान — ₹'+amount;const qrAmount=document.getElementById('upiQrAmount');if(qrAmount)qrAmount.textContent='₹'+amount;const params=new URLSearchParams({pa:'BHARATPE2Q0G0U8Z8L34528@unitype',pn:'BharatPe Merchant',cu:'INR',tn:'Pay To BharatPe Merchant'});document.getElementById('upiPayLink').href='upi://pay?'+params.toString();const box=document.getElementById('paymentMessage');box.className='warn';box.textContent='UPI ऐप में BharatPe Merchant चुनें और ठीक ₹'+amount+' भरकर भुगतान करें। QR से भी यही भुगतान कर सकते हैं। सफल भुगतान के बाद UTR / Transaction ID जमा करें। Admin पुष्टि के बाद ही membership active होगी।';form.scrollIntoView({behavior:'smooth',block:'start'});}async function submitUpiPayment(){const btn=document.getElementById('submitUpiBtn'),box=document.getElementById('paymentMessage'),utr=document.getElementById('upiUtr').value.trim();if(!getToken()){box.className='warn';box.textContent='पहले लॉगिन करें।';return}if(!/^[A-Za-z0-9-]{8,40}$/.test(utr)){box.className='warn';box.textContent='सही UTR / Transaction ID डालें (8–40 अक्षर/अंक)।';return}btn.disabled=true;btn.textContent='जानकारी जमा हो रही है…';try{const d=await apiRequest('/api/membership/payments',{method:'POST',body:JSON.stringify({months:selectedUpiPlan,utr})});box.className='success';box.textContent=d.message||'भुगतान की जानकारी जमा हो गई। Admin सत्यापन के बाद membership सक्रिय होगी।';document.getElementById('upiUtr').value='';await refreshMembership();}catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;}finally{btn.disabled=false;btn.textContent='भुगतान की जानकारी जमा करें';}}
-async function refreshMembership(){if(!getToken()||!apiReady())return;const box=document.getElementById('paymentMessage');try{const d=await apiRequest('/api/membership');if(!box)return;const request=d.paymentRequest||null;window.__gudiyaPaymentPending=request?.status==='pending';document.querySelectorAll('#membership .membership-option button').forEach(button=>{button.disabled=!!window.__gudiyaPaymentPending});if(request?.status==='pending'){document.getElementById('upiPaymentForm')?.classList.add('hidden');box.className='warn';box.textContent=(d.active?'आपकी वर्तमान सदस्यता सक्रिय है। ':'')+'आपका ₹'+request.amount_rupees+' का UPI भुगतान अनुरोध Pending है। Admin बैंक/UPI में UTR सत्यापित करेगा। पुष्टि होने तक दूसरा भुगतान न करें।';return;}if(d.active){const manualPaid=String(d.adminOverride?.status||'').toLowerCase()==='paid'||String(d.subscription?.provider||'').toLowerCase()==='admin_extension';box.className='success';box.textContent=manualPaid?'MANUAL PAID · Admin ने आपकी सदस्यता 30 दिनों के लिए सक्रिय की है।':'आपकी '+(d.subscription?.amount_rupees||'चुनी गई')+' रुपये की सदस्यता सक्रिय है।';return;}if(request?.status==='rejected'){box.className='warn';box.textContent='पिछला UPI भुगतान अनुरोध अस्वीकार हुआ। '+(request.admin_note?'Admin note: '+request.admin_note:'कृपया UTR और भुगतान विवरण जाँचकर दोबारा प्रयास करें।');return;}box.className='warn';box.textContent='सदस्यता सक्रिय नहीं है। BharatPe UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';}catch(e){if(box){box.className='warn';box.textContent='सदस्यता स्थिति लोड नहीं हुई: '+e.message}}}
+async function refreshMembership() {
+  if (!getToken() || !apiReady()) {
+    updateHomeMembershipVisibility();
+    return;
+  }
+  membershipStatusLoaded = false;
+  updateHomeMembershipVisibility();
+  const box = document.getElementById('paymentMessage');
+  try {
+    const d = await apiRequest('/api/membership');
+    currentMembershipActive = d.active === true;
+    membershipStatusLoaded = true;
+    updateHomeMembershipVisibility();
+    const request = d.paymentRequest || null;
+    window.__gudiyaPaymentPending = request?.status === 'pending';
+    document.querySelectorAll('#membership .membership-option button').forEach(button => {
+      button.disabled = !!window.__gudiyaPaymentPending || currentMembershipActive;
+    });
+    if (request?.status === 'pending') {
+      document.getElementById('upiPaymentForm')?.classList.add('hidden');
+      box.className = 'warn';
+      box.textContent = (d.active ? 'आपकी वर्तमान सदस्यता सक्रिय है। ' : '') + 'आपका ₹' + request.amount_rupees + ' का UPI भुगतान अनुरोध Pending है। Admin बैंक/UPI में UTR सत्यापित करेगा। पुष्टि होने तक दूसरा भुगतान न करें।';
+      return;
+    }
+    if (d.active) {
+      const manualPaid = String(d.adminOverride?.status || '').toLowerCase() === 'paid' || String(d.subscription?.provider || '').toLowerCase() === 'admin_extension';
+      box.className = 'success';
+      box.textContent = manualPaid ? 'MANUAL PAID · Admin ने आपकी सदस्यता 30 दिनों के लिए सक्रिय की है।' : 'आपकी ' + (d.subscription?.amount_rupees || 'चुनी गई') + ' रुपये की सदस्यता सक्रिय है।';
+      if (!document.getElementById('membership').classList.contains('hidden')) show('home');
+      return;
+    }
+    if (request?.status === 'rejected') {
+      box.className = 'warn';
+      box.textContent = 'पिछला UPI भुगतान अनुरोध अस्वीकार हुआ। ' + (request.admin_note ? 'Admin note: ' + request.admin_note : 'कृपया UTR और भुगतान विवरण जाँचकर दोबारा प्रयास करें।');
+      return;
+    }
+    box.className = 'warn';
+    box.textContent = 'सदस्यता सक्रिय नहीं है। BharatPe UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';
+  } catch (e) {
+    membershipStatusLoaded = false;
+    updateHomeMembershipVisibility();
+    if (box) {
+      box.className = 'warn';
+      box.textContent = 'सदस्यता स्थिति लोड नहीं हुई: ' + e.message;
+    }
+  }
+}
 (function init(){['authName','authPhone','authPassword','qfrom','qto','from','to','date','time','payout','notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMode('login',false);apiStatus();if(getToken()&&apiReady())refreshProfile();else updateUserUI(null);})();
 </script>
 </body></html>
