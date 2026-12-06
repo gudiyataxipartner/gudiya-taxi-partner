@@ -106,3 +106,28 @@ jobs:
                 d=json.loads(p.read_text(encoding="utf-8"))
                 print("project_id=",d.get("project_info",{}).get("project_id"))
           PY
+
+      - name: Trace exact Android notification title rendering
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("app-source/GudiyaTaxiPartner/app/src/main")
+          terms=("FirebaseMessagingService","NotificationCompat.Builder","Notification.Builder","NotificationManager","getData().get","getNotification()","setContentTitle","setContentText","notify(")
+          print("=== NATIVE FILES THAT HANDLE NOTIFICATIONS ===")
+          for p in sorted(root.rglob("*")):
+            if not p.is_file() or p.suffix not in (".java",".kt",".xml"):
+              continue
+            value=p.read_text(encoding="utf-8",errors="replace")
+            if any(t in value for t in terms) or ("firebase" in value.lower() and "messaging" in value.lower()):
+              print("\\n===== "+str(p.relative_to(root))+" =====")
+              print(value[:20000])
+          print("\\n=== NOTIFICATION LINES IN ALL NATIVE SOURCES ===")
+          for p in sorted(root.rglob("*")):
+            if p.is_file() and p.suffix in (".java",".kt"):
+              for n,line in enumerate(p.read_text(encoding="utf-8",errors="replace").splitlines(),1):
+                if re.search(r"notification|remoteMessage|getData\\(|setContentTitle|setContentText|notify\\(",line,re.I):
+                  print(f"{p.relative_to(root)}:{n}: {line[:500]}")
+          PY
