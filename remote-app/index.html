@@ -41,9 +41,9 @@
   <div class="section-title">सदस्यता भुगतान</div>
   <div class="card">
    <h3 style="margin:0 0 8px">Gudiya Taxi Partner Membership</h3>
-   <p style="margin:0 0 10px;line-height:1.5">सदस्यता का भुगतान BharatPe UPI से किया जा सकता है। प्लान चुनें, UPI ऐप में भुगतान करें और UTR / Transaction ID जमा करें। बैंक/UPI में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>
+   <p style="margin:0 0 10px;line-height:1.5">सदस्यता का भुगतान Kotak 811 UPI से करें। UPI ऐप में भुगतान पूरा करने के बाद UTR / Transaction ID जमा करें। Kotak खाते में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>
    <button class="btn teal" onclick="show('membership')">सदस्यता प्लान देखें</button>
-   <div class="notice" style="margin-top:10px">भुगतान जमा होने पर Admin BharatPe/UPI में रकम और UTR की पुष्टि करेगा।</div>
+   <div class="notice" style="margin-top:10px">भुगतान जमा होने पर Admin Kotak बैंक में रकम और UTR की पुष्टि करेगा।</div>
   </div>
   </div>
   <div class="section-title">ग्राहक सहायता</div>
@@ -82,7 +82,33 @@
   </div>
   <div id="referralCard" class="card hidden"><h3 style="margin:0 0 7px">🤝 मेरा साथी Referral Program</h3><p class="notice" style="margin-top:0">अपने ड्राइवर और ट्रैवल पार्टनर साथियों को Gudiya Taxi Partner से जोड़ें और सफल रेफरल पर फ्री सदस्यता पाएँ।</p><div class="profile-summary"><div style="font-size:12px;font-weight:800">आपका Referral Code</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><strong id="myReferralCode" style="font-size:22px;letter-spacing:1px">लोड हो रहा है…</strong><button class="btn outline" style="width:auto;padding:9px 12px" onclick="copyReferralCode()">कॉपी</button></div></div><div class="profile-grid"><div class="profile-item"><span>✅ सफल रेफरल</span><strong id="refSuccessful">—</strong></div><div class="profile-item"><span>⏳ प्रक्रिया में</span><strong id="refPending">—</strong></div></div><div id="refProgress" class="status-line">रेफरल जानकारी लोड हो रही है…</div><div class="card" style="margin:12px 0 0;background:#f7fbff"><b>🎁 फ्री सदस्यता रिवॉर्ड</b><p style="margin:8px 0 0;font-size:13px;line-height:1.7">15 सफल रेफरल पर 1 महीना फ्री।<br>50 सफल रेफरल पूरे होने पर कुल 3 महीने फ्री सदस्यता (पहले मिले 1 महीने सहित)।</p></div><button class="btn teal" style="margin-top:12px" onclick="shareReferral()">📲 Referral Link शेयर करें</button><div class="notice">सफल रेफरल तभी गिना जाएगा जब नया साथी अकाउंट बनाए, दस्तावेज़ सत्यापन पूरा करे और पहली वास्तविक पेड सदस्यता ले। केवल अकाउंट बनाने से रेफरल सफल नहीं होगा।</div></div><div class="card"><h3 style="margin-top:0">मेरी जानकारी</h3><div id="homeProfileDetails" class="notice">लॉगिन करने पर आपका नाम, मोबाइल और भूमिका यहाँ दिखेगी।</div></div>
  </section>
- <section id="membership" class="hidden"><button class="back" onclick="show('home')">← होम पर जाएँ</button><div class="headrow"><h2>सदस्यता योजना</h2></div><div class="screen-intro">BharatPe UPI से भुगतान करें। भुगतान के बाद UTR/Transaction ID जमा करें। Admin द्वारा भुगतान सत्यापित होने पर ही सदस्यता सक्रिय होगी।</div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">1 महीना</div><div class="amount">₹51</div><div class="hint">शुरू करने के लिए · सभी उपलब्ध सुविधाएँ</div><button class="btn teal" onclick="startUpiPayment(1)">₹51 भुगतान करें</button></div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">3 महीने</div><div class="amount">₹151</div><div class="hint">ज़्यादा फायदा</div><button class="btn blue" onclick="startUpiPayment(3)">₹151 भुगतान करें</button></div><div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">6 महीने</div><div class="amount">₹301</div><div class="hint">सबसे बढ़िया बचत</div><button class="btn purple" onclick="startUpiPayment(6)">₹301 भुगतान करें</button></div><div id="upiPaymentForm" class="card hidden"><h3 style="margin-top:0">BharatPe UPI भुगतान</h3><p>UPI ID: <b>BHARATPE2Q0G0U8Z8L34528@unitype</b></p><p id="upiAmountLabel">चुना हुआ प्लान</p><div id="bharatpeQrFallback" class="card" style="margin:12px 0;text-align:center;background:#fff"><b>📷 BharatPe QR स्कैन करके भुगतान करें</b><img src="payment-qr.svg" alt="Verified BharatPe UPI merchant QR code" style="display:block;width:min(100%,280px);height:auto;margin:12px auto;background:#fff" /><p style="font-size:13px;line-height:1.6">दूसरे मोबाइल से QR स्कैन करें या ऊपर UPI विकल्प चुनें। भुगतान में चुने हुए प्लान की पूरी रकम भरें: <b id="upiQrAmount">—</b>।</p><p style="font-size:12px;overflow-wrap:anywhere">UPI ID: <b>BHARATPE2Q0G0U8Z8L34528@unitype</b></p></div><a id="upiPayLink" class="btn teal" style="display:block;text-align:center;text-decoration:none" href="#">📲 UPI ऐप खोलें और रकम भरें</a><div class="notice">भुगतान करने से पहले UPI ऐप में प्राप्तकर्ता और रकम जाँच लें। सिर्फ UPI ऐप खोलने से भुगतान नहीं होता।</div><div class="field" style="margin-top:14px"><label for="upiUtr">UTR / Transaction ID</label><input id="upiUtr" inputmode="numeric" maxlength="40" placeholder="भुगतान के बाद UTR भरें"></div><button id="submitUpiBtn" class="btn blue" onclick="submitUpiPayment()">भुगतान की जानकारी जमा करें</button></div><div id="paymentMessage" class="warn">पहले कोई प्लान चुनें। भुगतान की जानकारी जमा करने के बाद Admin सत्यापन करेगा।</div><div class="notice">यह UPI भुगतान स्वतः सत्यापित नहीं है। सदस्यता केवल Admin की पुष्टि के बाद सक्रिय होगी।</div><div class="card"><b>ग्राहक सहायता</b><p><a href="tel:+919602691345" style="color:var(--teal);font-weight:800">+91 96026 91345 पर कॉल करें</a></p><p><a href="tel:+918854829431" style="color:var(--teal);font-weight:800">+91 88548 29431 पर कॉल करें</a></p><p style="font-size:14px;line-height:1.6;overflow-wrap:anywhere">Near RTDC, Government Hostel, Jaipur</p></div></section>
+ <section id="membership" class="hidden">
+  <button class="back" onclick="show('home')">← होम पर जाएँ</button>
+  <div class="headrow"><h2>सदस्यता योजना</h2></div>
+  <div class="screen-intro">Kotak 811 UPI से भुगतान करें। भुगतान के बाद UTR / Transaction ID जमा करें। Admin द्वारा Kotak खाते में रकम सत्यापित होने पर ही सदस्यता सक्रिय होगी।</div>
+  <div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">1 महीना</div><div class="amount">₹51</div><div class="hint">शुरू करने के लिए · सभी उपलब्ध सुविधाएँ</div><button class="btn teal" onclick="startUpiPayment(1)">₹51 भुगतान करें</button></div>
+  <div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">3 महीने</div><div class="amount">₹151</div><div class="hint">ज़्यादा फायदा</div><button class="btn blue" onclick="startUpiPayment(3)">₹151 भुगतान करें</button></div>
+  <div class="membership-option" style="margin-bottom:10px;padding:16px"><div class="term">6 महीने</div><div class="amount">₹301</div><div class="hint">सबसे बढ़िया बचत</div><button class="btn purple" onclick="startUpiPayment(6)">₹301 भुगतान करें</button></div>
+  <div id="upiPaymentForm" class="card hidden">
+    <h3 style="margin-top:0">Kotak 811 UPI भुगतान</h3>
+    <p>Account Holder: <b>VIKAS KUMAR SHARMA</b></p>
+    <p>UPI ID: <b>8854829431@kotakbank</b></p>
+    <p id="upiAmountLabel">चुना हुआ प्लान</p>
+    <div id="kotakQrPayment" class="card" style="margin:12px 0;text-align:center;background:#fff">
+      <b>📷 Kotak 811 QR स्कैन करके भुगतान करें</b>
+      <img src="payment-qr.svg" alt="Kotak 811 UPI QR code for Vikas Kumar Sharma" style="display:block;width:min(100%,280px);height:auto;margin:12px auto;background:#fff" />
+      <p style="font-size:13px;line-height:1.6">दूसरे मोबाइल से QR स्कैन करें। UPI ऐप में प्राप्तकर्ता का नाम VIKAS KUMAR SHARMA जाँचें और चुने हुए प्लान की ठीक रकम भरें: <b id="upiQrAmount">—</b>।</p>
+      <p style="font-size:12px;overflow-wrap:anywhere">UPI ID: <b>8854829431@kotakbank</b></p>
+    </div>
+    <a id="upiPayLink" class="btn teal" style="display:block;text-align:center;text-decoration:none" href="#">📲 UPI ऐप खोलें और भुगतान करें</a>
+    <div class="notice">भुगतान से पहले UPI ऐप में VIKAS KUMAR SHARMA, UPI ID और सही रकम जाँचें। केवल UPI ऐप खुलने से भुगतान नहीं होता। अपना UPI PIN किसी के साथ साझा न करें।</div>
+    <div class="field" style="margin-top:14px"><label for="upiUtr">UTR / Transaction ID</label><input id="upiUtr" inputmode="numeric" maxlength="40" placeholder="भुगतान के बाद UTR भरें"></div>
+    <button id="submitUpiBtn" class="btn blue" onclick="submitUpiPayment()">भुगतान की जानकारी जमा करें</button>
+  </div>
+  <div id="paymentMessage" class="warn" aria-live="polite">पहले कोई प्लान चुनें। भुगतान की जानकारी जमा करने के बाद Admin सत्यापन करेगा।</div>
+  <div class="notice">यह Direct UPI भुगतान है और स्वतः सत्यापित नहीं है। सदस्यता केवल Admin द्वारा Kotak खाते में रकम की पुष्टि के बाद सक्रिय होगी।</div>
+  <div class="card"><b>ग्राहक सहायता</b><p><a href="tel:+919602691345" style="color:var(--teal);font-weight:800">+91 96026 91345 पर कॉल करें</a></p><p><a href="tel:+918854829431" style="color:var(--teal);font-weight:800">+91 88548 29431 पर कॉल करें</a></p><p style="font-size:14px;line-height:1.6;overflow-wrap:anywhere">Near RTDC, Government Hostel, Jaipur</p></div>
+</section>
   <section id="vehicles" class="hidden">
   <button class="back" onclick="show('home')">← होम पर जाएँ</button>
   <div class="headrow"><h2>Available Vehicles</h2><button class="btn outline" onclick="loadAvailableVehicles()">↻ Refresh</button></div>
@@ -646,7 +672,40 @@ function updateVerificationForm(){const role=currentUser&&(currentUser.roleMode|
 async function submitVerification(){const btn=document.getElementById('verifySubmitBtn'),status=document.getElementById('verificationStatus');if(btn.disabled)return;const category=document.getElementById('verifyCategory').value;let fields=category==='driver'?[['aadhaar','aadhaarFile',true],['driving_licence','licenseFile',true],['vehicle_rc','rcFile',true]]:category==='vendor'?[['vendor_aadhaar','vendorAadhaarFile',true]]:[['aadhaar','aadhaarFile',true],['driving_licence','licenseFile',true],['vehicle_rc','rcFile',true],['vendor_aadhaar','vendorAadhaarFile',true]];const docs=[];for(const [type,id,required] of fields){const f=document.getElementById(id).files[0];if(!f){if(required){status.className='warn';status.textContent='सभी जरूरी दस्तावेज़ चुनें।';return}continue}if(!['application/pdf','image/jpeg','image/png'].includes(f.type)||f.size>4*1024*1024){status.className='warn';status.textContent='हर दस्तावेज़ PDF/JPG/PNG और 4 MB से छोटा होना चाहिए।';return}const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('फाइल पढ़ी नहीं जा सकी'));r.readAsDataURL(f)});docs.push({documentType:type,fileName:f.name,mimeType:f.type,dataBase64:data})}btn.disabled=true;btn.textContent='दस्तावेज़ जमा हो रहे हैं…';try{const d=await apiRequest('/api/driver-verification',{method:'POST',body:JSON.stringify({category,documents:docs})});status.className='success';status.textContent=(category==='both'?'ड्राइवर + वेंडर':category==='driver'?'ड्राइवर':'वेंडर')+' दस्तावेज़ जमा हो गए। स्थिति: '+verificationHindi(d.verification||'pending')+'.';if(currentUser){if(category==='driver'||category==='both')currentUser.driverVerification='pending';if(category==='vendor'||category==='both')currentUser.vendorVerification='pending';updateUserUI(currentUser)}await refreshVerificationStatus()}catch(e){status.className='warn';status.textContent='दस्तावेज़ जमा नहीं हुए: '+e.message}finally{btn.disabled=false;btn.textContent='सत्यापन के लिए जमा करें'}}
 (function setButtonFeedback(){document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),180)})})();
 
-let selectedUpiPlan=1;function startUpiPayment(months=1){if(window.__gudiyaPaymentPending){alert('आपका भुगतान पहले से Admin के पास Pending है। कृपया सत्यापन पूरा होने तक दूसरा भुगतान न करें।');return}if(!getToken()){alert('पहले अकाउंट में लॉगिन करें।');show('account');return}selectedUpiPlan=Number(months);const amount={1:51,3:151,6:301}[selectedUpiPlan];if(!amount){alert('प्लान सही नहीं है।');return}const form=document.getElementById('upiPaymentForm');form.classList.remove('hidden');document.getElementById('upiUtr').value='';document.getElementById('upiAmountLabel').textContent=(selectedUpiPlan===1?'1 महीना':selectedUpiPlan===3?'3 महीने':'6 महीने')+' का प्लान — ₹'+amount;const qrAmount=document.getElementById('upiQrAmount');if(qrAmount)qrAmount.textContent='₹'+amount;const params=new URLSearchParams({pa:'BHARATPE2Q0G0U8Z8L34528@unitype',pn:'BharatPe Merchant',cu:'INR',tn:'Pay To BharatPe Merchant'});document.getElementById('upiPayLink').href='upi://pay?'+params.toString();const box=document.getElementById('paymentMessage');box.className='warn';box.textContent='UPI ऐप में BharatPe Merchant चुनें और ठीक ₹'+amount+' भरकर भुगतान करें। QR से भी यही भुगतान कर सकते हैं। सफल भुगतान के बाद UTR / Transaction ID जमा करें। Admin पुष्टि के बाद ही membership active होगी।';form.scrollIntoView({behavior:'smooth',block:'start'});}async function submitUpiPayment(){const btn=document.getElementById('submitUpiBtn'),box=document.getElementById('paymentMessage'),utr=document.getElementById('upiUtr').value.trim();if(!getToken()){box.className='warn';box.textContent='पहले लॉगिन करें।';return}if(!/^[A-Za-z0-9-]{8,40}$/.test(utr)){box.className='warn';box.textContent='सही UTR / Transaction ID डालें (8–40 अक्षर/अंक)।';return}btn.disabled=true;btn.textContent='जानकारी जमा हो रही है…';try{const d=await apiRequest('/api/membership/payments',{method:'POST',body:JSON.stringify({months:selectedUpiPlan,utr})});box.className='success';box.textContent=d.message||'भुगतान की जानकारी जमा हो गई। Admin सत्यापन के बाद membership सक्रिय होगी।';document.getElementById('upiUtr').value='';await refreshMembership();}catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;}finally{btn.disabled=false;btn.textContent='भुगतान की जानकारी जमा करें';}}
+let selectedUpiPlan=1;
+function startUpiPayment(months=1){
+  if(window.__gudiyaPaymentPending){alert('आपका भुगतान पहले से Admin के पास Pending है। कृपया सत्यापन पूरा होने तक दूसरा भुगतान न करें।');return;}
+  if(!getToken()){alert('पहले अकाउंट में लॉगिन करें।');show('account');return;}
+  selectedUpiPlan=Number(months);
+  const amount={1:51,3:151,6:301}[selectedUpiPlan];
+  if(!amount){alert('प्लान सही नहीं है।');return;}
+  const form=document.getElementById('upiPaymentForm');
+  form.classList.remove('hidden');
+  document.getElementById('upiUtr').value='';
+  document.getElementById('upiAmountLabel').textContent=(selectedUpiPlan===1?'1 महीना':selectedUpiPlan===3?'3 महीने':'6 महीने')+' का प्लान — ₹'+amount;
+  const qrAmount=document.getElementById('upiQrAmount');
+  if(qrAmount)qrAmount.textContent='₹'+amount;
+  const params=new URLSearchParams({pa:'8854829431@kotakbank',pn:'VIKAS KUMAR SHARMA',am:String(amount),cu:'INR',tn:'Gudiya Taxi Partner Membership'});
+  document.getElementById('upiPayLink').href='upi://pay?'+params.toString();
+  const box=document.getElementById('paymentMessage');
+  box.className='warn';
+  box.textContent='UPI ऐप में VIKAS KUMAR SHARMA और Kotak UPI ID 8854829431@kotakbank जाँचें। QR स्कैन करने पर ठीक ₹'+amount+' भरें। भुगतान पूरा होने के बाद UTR / Transaction ID जमा करें। Admin के बैंक सत्यापन के बाद ही membership active होगी।';
+  form.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function submitUpiPayment(){
+  const btn=document.getElementById('submitUpiBtn'),box=document.getElementById('paymentMessage'),utr=document.getElementById('upiUtr').value.trim();
+  if(!getToken()){box.className='warn';box.textContent='पहले लॉगिन करें।';return;}
+  if(!/^[A-Za-z0-9-]{8,40}$/.test(utr)){box.className='warn';box.textContent='सही UTR / Transaction ID डालें (8–40 अक्षर/अंक)।';return;}
+  btn.disabled=true;btn.textContent='जानकारी जमा हो रही है…';
+  try{
+    const d=await apiRequest('/api/membership/payments',{method:'POST',body:JSON.stringify({months:selectedUpiPlan,utr})});
+    box.className='success';
+    box.textContent=d.message||'भुगतान की जानकारी जमा हो गई। Kotak खाते में रकम की पुष्टि और Admin approval के बाद membership सक्रिय होगी।';
+    document.getElementById('upiUtr').value='';
+    await refreshMembership();
+  }catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;}
+  finally{btn.disabled=false;btn.textContent='भुगतान की जानकारी जमा करें';}
+}
 async function refreshMembership() {
   if (!getToken() || !apiReady()) {
     updateHomeMembershipVisibility();
@@ -684,7 +743,7 @@ async function refreshMembership() {
       return;
     }
     box.className = 'warn';
-    box.textContent = 'सदस्यता सक्रिय नहीं है। BharatPe UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';
+    box.textContent = 'सदस्यता सक्रिय नहीं है। Kotak 811 UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';
   } catch (e) {
     membershipStatusLoaded = false;
     updateHomeMembershipVisibility();
