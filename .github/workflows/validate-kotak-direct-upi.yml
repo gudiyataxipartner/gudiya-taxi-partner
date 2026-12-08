@@ -1,0 +1,57 @@
+name: Validate Kotak Direct UPI membership flow
+
+on:
+  push:
+    branches: [kotak-direct-upi-20261208]
+    paths:
+      - "remote-app/index.html"
+      - "remote-app/payment-qr.svg"
+      - ".github/workflows/validate-kotak-direct-upi.yml"
+
+jobs:
+  kotak-upi-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate User App JavaScript and Kotak payment details
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.S|re.I)
+          if not scripts:
+              raise SystemExit("No inline scripts were found.")
+          Path("/tmp/gudiya-remote-app.js").write_text("\\n;\\n".join(scripts), encoding="utf-8")
+          required = [
+              "8854829431@kotakbank",
+              "VIKAS KUMAR SHARMA",
+              "Kotak 811 UPI भुगतान",
+              "Kotak 811 QR",
+              "startUpiPayment",
+              "upi://pay?",
+              "/api/membership/payments",
+              "UTR / Transaction ID",
+              "Admin",
+          ]
+          for item in required:
+              if item not in html:
+                  raise SystemExit("Missing Kotak UPI app element: " + item)
+          for stale in ("BharatPe", "BHARATPE", "unitype", "phonepe/checkout", "startPhonePeCheckout"):
+              if stale.lower() in html.lower():
+                  raise SystemExit("Unwanted previous payment method remains: " + stale)
+          print("Kotak Direct UPI details and legacy-payment removal validated.")
+          PY
+          node --check /tmp/gudiya-remote-app.js
+      - name: Validate Kotak QR asset
+        run: |
+          set -euo pipefail
+          test -s remote-app/payment-qr.svg
+          grep -Fq "Kotak811 UPI QR for 8854829431@kotakbank" remote-app/payment-qr.svg
+          grep -Fq "<svg" remote-app/payment-qr.svg
+          echo "Kotak QR SVG metadata validated."
