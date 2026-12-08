@@ -1,0 +1,58 @@
+name: Validate PhonePe checkout UI and export Android icon
+
+on:
+  push:
+    branches: [phonepe-store-readiness-20261208]
+    paths:
+      - "remote-app/index.html"
+      - "Gudiya-Taxi-Partner-New-Project.zip"
+      - ".github/workflows/validate-phonepe-feature.yml"
+
+jobs:
+  app-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate live User App JavaScript and checkout UI
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.S|re.I)
+          if not scripts:
+              raise SystemExit("No inline scripts were found.")
+          Path("/tmp/gudiya-live-app.js").write_text("\\n;\\n".join(scripts), encoding="utf-8")
+          for old in ("BharatPe", "BHARATPE", "upiUtr", "startUpiPayment", "submitUpiPayment"):
+              if old.lower() in html.lower():
+                  raise SystemExit("Legacy manual UPI UI remains: " + old)
+          for required in ("startPhonePeCheckout", "/api/membership/phonepe/checkout", "verifyPhonePePayment"):
+              if required not in html:
+                  raise SystemExit("Missing PhonePe UI element: " + required)
+          print("Live User App contains PhonePe checkout and no BharatPe/UTR payment UI.")
+          PY
+          node --check /tmp/gudiya-live-app.js
+      - name: Export APK launcher icon candidates for PhonePe Store listing
+        run: |
+          set -euo pipefail
+          test -s Gudiya-Taxi-Partner-New-Project.zip
+          mkdir -p store-icon-candidates
+          unzip -oq Gudiya-Taxi-Partner-New-Project.zip -d /tmp/gudiya-source
+          res="/tmp/gudiya-source/GudiyaTaxiPartner/app/src/main/res"
+          test -d "$res"
+          find "$res" -type f \\( -iname 'ic_launcher*' -o -iname '*app_icon*' \\) -print0 |
+            while IFS= read -r -d '' file; do
+              rel="${file#"$res/"}"
+              mkdir -p "store-icon-candidates/$(dirname "$rel")"
+              cp "$file" "store-icon-candidates/$rel"
+            done
+          find store-icon-candidates -type f -print
+          test -n "$(find store-icon-candidates -type f -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonepe-store-icon-candidates
+          path: store-icon-candidates/
+          if-no-files-found: error
