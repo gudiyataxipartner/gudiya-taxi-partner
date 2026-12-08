@@ -24,10 +24,10 @@ jobs:
           from pathlib import Path
           import re
           html = Path("remote-app/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.S|re.I)
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S|re.I)
           if not scripts:
               raise SystemExit("No inline scripts were found.")
-          Path("/tmp/gudiya-remote-app.js").write_text("\\n;\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/gudiya-remote-app.js").write_text((chr(10) + ";" + chr(10)).join(scripts), encoding="utf-8")
           required = [
               "8854829431@kotakbank",
               "VIKAS KUMAR SHARMA",
