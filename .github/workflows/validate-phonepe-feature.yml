@@ -1,4 +1,4 @@
-name: Validate PhonePe checkout UI and export Android icon
+name: Validate PhonePe checkout UI and export Android artwork
 
 on:
   push:
@@ -35,36 +35,61 @@ jobs:
           print("Live User App contains PhonePe checkout and no BharatPe/UTR payment UI.")
           PY
           node --check /tmp/gudiya-live-app.js
-      - name: Export APK launcher icon candidates for PhonePe Store listing
+      - name: Export native icon and app image resources
         run: |
           set -euo pipefail
           test -s Gudiya-Taxi-Partner-New-Project.zip
-          mkdir -p store-icon-candidates
+          mkdir -p store-icon-candidates store-image-scan
           unzip -oq Gudiya-Taxi-Partner-New-Project.zip -d /tmp/gudiya-source
           python3 - <<'PY'
           from pathlib import Path
           import shutil
-          res = Path("/tmp/gudiya-source/GudiyaTaxiPartner/app/src/main/res")
+          app = Path("/tmp/gudiya-source/GudiyaTaxiPartner/app/src/main")
+          res = app / "res"
           if not res.is_dir():
               raise SystemExit("Android res directory was not found in the source archive.")
-          target = Path("store-icon-candidates")
-          copied = 0
+          icons = Path("store-icon-candidates")
+          images = Path("store-image-scan")
+          icon_count = 0
+          image_count = 0
+          image_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".bmp"}
           for source in res.rglob("*"):
               if not source.is_file():
                   continue
               name = source.name.lower()
               if name.startswith("ic_launcher") or "app_icon" in name:
-                  dest = target / source.relative_to(res)
+                  dest = icons / source.relative_to(res)
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(source, dest)
-                  copied += 1
-          if not copied:
+                  icon_count += 1
+              if source.suffix.lower() in image_extensions:
+                  dest = images / "res" / source.relative_to(res)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(source, dest)
+                  image_count += 1
+          assets = app / "assets"
+          if assets.is_dir():
+              for source in assets.rglob("*"):
+                  if source.is_file() and source.suffix.lower() in image_extensions:
+                      dest = images / "assets" / source.relative_to(assets)
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(source, dest)
+                      image_count += 1
+          if not icon_count:
               raise SystemExit("No Android launcher icon files were found.")
-          print(f"Exported {copied} Android launcher icon source files.")
+          if not image_count:
+              raise SystemExit("No app image resources were found.")
+          print(f"Exported {icon_count} launcher icon files and {image_count} image resources.")
           PY
           find store-icon-candidates -type f -print
+          find store-image-scan -type f -print | head -80
       - uses: actions/upload-artifact@v4
         with:
           name: phonepe-store-icon-candidates
           path: store-icon-candidates/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonepe-store-all-app-images
+          path: store-image-scan/
           if-no-files-found: error
