@@ -62,7 +62,7 @@ jobs:
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(source, dest)
                   icon_count += 1
-              if source.suffix.lower() in image_extensions:
+              if source.suffix.lower() in image_extensions or source.name.lower().startswith("ic_launcher") or source.name.lower().startswith("ic_gudiya"):
                   dest = images / "res" / source.relative_to(res)
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(source, dest)
