@@ -41,16 +41,28 @@ jobs:
           test -s Gudiya-Taxi-Partner-New-Project.zip
           mkdir -p store-icon-candidates
           unzip -oq Gudiya-Taxi-Partner-New-Project.zip -d /tmp/gudiya-source
-          res="/tmp/gudiya-source/GudiyaTaxiPartner/app/src/main/res"
-          test -d "$res"
-          find "$res" -type f \\( -iname 'ic_launcher*' -o -iname '*app_icon*' \\) -print0 |
-            while IFS= read -r -d '' file; do
-              rel="${file#"$res/"}"
-              mkdir -p "store-icon-candidates/$(dirname "$rel")"
-              cp "$file" "store-icon-candidates/$rel"
-            done
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          res = Path("/tmp/gudiya-source/GudiyaTaxiPartner/app/src/main/res")
+          if not res.is_dir():
+              raise SystemExit("Android res directory was not found in the source archive.")
+          target = Path("store-icon-candidates")
+          copied = 0
+          for source in res.rglob("*"):
+              if not source.is_file():
+                  continue
+              name = source.name.lower()
+              if name.startswith("ic_launcher") or "app_icon" in name:
+                  dest = target / source.relative_to(res)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(source, dest)
+                  copied += 1
+          if not copied:
+              raise SystemExit("No Android launcher icon files were found.")
+          print(f"Exported {copied} Android launcher icon source files.")
+          PY
           find store-icon-candidates -type f -print
-          test -n "$(find store-icon-candidates -type f -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
           name: phonepe-store-icon-candidates
