@@ -1060,8 +1060,8 @@ jobs:
           # 1.3.14 / code 36 APK. No future push build/release will be automatic.
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 44", build, count=1)
-          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.22"', build, count=1)
+          build, c1 = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 45", build, count=1)
+          build, c2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.3.23"', build, count=1)
           if c1 != 1 or c2 != 1:
               raise SystemExit("Could not set the one-time remote-bootstrap APK version.")
           gradle.write_text(build, encoding="utf-8")
@@ -1069,7 +1069,7 @@ jobs:
           config = assets / "config.js"
           config_text = config.read_text(encoding="utf-8")
           config_lines = [line for line in config_text.splitlines() if not line.strip().startswith("window.GUDIYA_APP_VERSION") and not line.strip().startswith("window.GUDIYA_API_BASE")]
-          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_API_BASE = 'https://gudiya-taxi-partner-api-1.onrender.com';\nwindow.GUDIYA_APP_VERSION = '1.3.22';\n", encoding="utf-8")
+          config.write_text("\n".join(config_lines).rstrip() + "\nwindow.GUDIYA_API_BASE = 'https://gudiya-taxi-partner-api-1.onrender.com';\nwindow.GUDIYA_APP_VERSION = '1.3.23';\n", encoding="utf-8")
 
           # Publish the fully patched current screen as the live remote screen.
           remote_dir = Path("remote-app")
@@ -1141,7 +1141,7 @@ jobs:
           test -s remote-app/index.html
           test -s remote-app/config.js
           grep -Fq 'webView.loadUrl("file:///android_asset/bootstrap.html");' app-source/GudiyaTaxiPartner/app/src/main/java/com/gudiyataxipartner/MainActivity.java
-          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.22';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
+          grep -Fq 'window.GUDIYA_APP_VERSION = '"'1.3.23';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
           grep -Fq 'id="account"' remote-app/index.html
           if grep -Fq 'id="homeAccountBtn"' remote-app/index.html; then echo "Home button is still present"; exit 1; fi
 
@@ -1162,6 +1162,304 @@ jobs:
             cat /tmp/gudiya-remote-headers.txt
             exit 1
           }
+
+      - name: Add automatic APK download and install flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="app-source/GudiyaTaxiPartner"
+          JAVA_DIR="$ROOT/app/src/main/java/com/gudiyataxipartner"
+          mkdir -p "$JAVA_DIR"
+          cat > "$JAVA_DIR/GudiyaApkAutoUpdater.java" <<'JAVA'
+          package com.gudiyataxipartner;
+          
+          import android.app.Activity;
+          import android.app.DownloadManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.database.Cursor;
+          import android.widget.Toast;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.lang.ref.WeakReference;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          
+          public final class GudiyaApkAutoUpdater {
+              private static final String TAG = "GudiyaAutoUpdater";
+              private static final String API = "https://gudiya-taxi-partner-api-1.onrender.com/api/app-version";
+              private static final String PREFS = "gudiya_auto_update_user";
+              private static final int UNKNOWN_SOURCE_SETTINGS = 7341;
+              private static final Handler MAIN = new Handler(Looper.getMainLooper());
+              private static volatile WeakReference<Activity> activeActivity = new WeakReference<>(null);
+              private static volatile boolean receiverRegistered = false;
+              private static volatile boolean checkRunning = false;
+              private static BroadcastReceiver downloadReceiver;
+          
+              private GudiyaApkAutoUpdater() {}
+          
+              public static void onResume(Activity activity, boolean admin) {
+                  activeActivity = new WeakReference<>(activity);
+                  registerDownloadReceiver(activity.getApplicationContext());
+                  installDownloadedIfReady(activity, admin);
+                  checkLatest(activity.getApplicationContext(), admin);
+              }
+          
+              public static void download(Activity activity, String url, boolean admin) {
+                  enqueueDownload(activity.getApplicationContext(), url, "manual", admin);
+              }
+          
+              private static void registerDownloadReceiver(Context app) {
+                  if (receiverRegistered) return;
+                  synchronized (GudiyaApkAutoUpdater.class) {
+                      if (receiverRegistered) return;
+                      downloadReceiver = new BroadcastReceiver() {
+                          @Override public void onReceive(Context context, Intent intent) {
+                              if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                              long completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                              Activity current = activeActivity.get();
+                              if (current == null) return;
+                              SharedPreferences prefs = current.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                              if (completedId != prefs.getLong("download_id", -2L)) return;
+                              MAIN.post(() -> installDownloadedIfReady(current, false));
+                          }
+                      };
+                      IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+                      try {
+                          if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
+                          else app.registerReceiver(downloadReceiver, filter);
+                          receiverRegistered = true;
+                      } catch (Exception error) {
+                          android.util.Log.w(TAG, "Download completion receiver could not be registered", error);
+                      }
+                  }
+              }
+          
+              private static void checkLatest(Context context, boolean admin) {
+                  synchronized (GudiyaApkAutoUpdater.class) {
+                      if (checkRunning) return;
+                      checkRunning = true;
+                  }
+                  new Thread(() -> {
+                      HttpURLConnection connection = null;
+                      try {
+                          SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                          long lastCheck = prefs.getLong("last_check_at", 0L);
+                          if (System.currentTimeMillis() - lastCheck < 2L * 60L * 60L * 1000L) return;
+          
+                          connection = (HttpURLConnection) new URL(API).openConnection();
+                          connection.setRequestMethod("GET");
+                          connection.setConnectTimeout(12000);
+                          connection.setReadTimeout(15000);
+                          connection.setUseCaches(false);
+                          connection.setRequestProperty("Accept", "application/json");
+                          int status = connection.getResponseCode();
+                          if (status < 200 || status >= 300) throw new IllegalStateException("Update API HTTP " + status);
+                          StringBuilder body = new StringBuilder();
+                          try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                              String line;
+                              while ((line = reader.readLine()) != null) body.append(line);
+                          }
+                          JSONObject info = new JSONObject(body.toString());
+                          String latest = info.optString("latestVersion", "").trim();
+                          String apkUrl = info.optString("apkUrl", "").trim();
+                          String current = installedVersion(context);
+                          if (latest.isEmpty() || compareVersions(latest, current) <= 0 || !isTrustedApkUrl(apkUrl)) {
+                              prefs.edit().putLong("last_check_at", System.currentTimeMillis()).apply();
+                              return;
+                          }
+          
+                          long oldId = prefs.getLong("download_id", -1L);
+                          String oldVersion = prefs.getString("download_version", "");
+                          if (latest.equals(oldVersion) && oldId > 0 && downloadIsActive(context, oldId)) {
+                              prefs.edit().putLong("last_check_at", System.currentTimeMillis()).apply();
+                              return;
+                          }
+                          prefs.edit().putLong("last_check_at", System.currentTimeMillis()).apply();
+                          enqueueDownload(context, apkUrl, latest, admin);
+                      } catch (Exception error) {
+                          android.util.Log.w(TAG, "Automatic update check/download did not complete", error);
+                      } finally {
+                          if (connection != null) connection.disconnect();
+                          synchronized (GudiyaApkAutoUpdater.class) { checkRunning = false; }
+                      }
+                  }, "gudiya-apk-update-check").start();
+              }
+          
+              private static String installedVersion(Context context) throws Exception {
+                  PackageInfo info;
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      info = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.PackageInfoFlags.of(0));
+                  } else {
+                      info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+                  }
+                  return info.versionName == null ? "0.0" : info.versionName;
+              }
+          
+              private static int compareVersions(String left, String right) {
+                  try {
+                      String[] a = left.split("\\.");
+                      String[] b = right.split("\\.");
+                      for (int i = 0; i < Math.max(a.length, b.length); i++) {
+                          int x = i < a.length ? Integer.parseInt(a[i]) : 0;
+                          int y = i < b.length ? Integer.parseInt(b[i]) : 0;
+                          if (x != y) return Integer.compare(x, y);
+                      }
+                  } catch (Exception ignored) {}
+                  return -1;
+              }
+          
+              private static boolean isTrustedApkUrl(String value) {
+                  try {
+                      Uri uri = Uri.parse(value);
+                      return "https".equalsIgnoreCase(uri.getScheme()) && "github.com".equalsIgnoreCase(uri.getHost());
+                  } catch (Exception ignored) { return false; }
+              }
+          
+              private static void enqueueDownload(Context context, String url, String version, boolean admin) {
+                  if (!isTrustedApkUrl(url)) return;
+                  try {
+                      DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+                      if (manager == null) return;
+                      String file = admin ? "gudiya-taxi-partner-admin-update.apk" : "gudiya-taxi-partner-update.apk";
+                      DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                      request.setTitle("Gudiya Taxi Partner अपडेट");
+                      request.setDescription("नया ऐप संस्करण अपने-आप डाउनलोड हो रहा है।");
+                      request.setMimeType("application/vnd.android.package-archive");
+                      request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                      request.setAllowedOverMetered(true);
+                      request.setAllowedOverRoaming(true);
+                      request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, file);
+                      long id = manager.enqueue(request);
+                      SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                      prefs.edit()
+                          .putLong("download_id", id)
+                          .putString("download_version", version)
+                          .putLong("installer_launched_id", -1L)
+                          .putLong("settings_launched_id", -1L)
+                          .apply();
+                      android.util.Log.i(TAG, "New APK download queued for version " + version);
+                  } catch (Exception error) {
+                      android.util.Log.w(TAG, "Could not queue the new APK download", error);
+                  }
+              }
+          
+              private static boolean downloadIsActive(Context context, long id) {
+                  DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+                  if (manager == null) return false;
+                  Cursor cursor = null;
+                  try {
+                      cursor = manager.query(new DownloadManager.Query().setFilterById(id));
+                      if (cursor == null || !cursor.moveToFirst()) return false;
+                      int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                      return status == DownloadManager.STATUS_PENDING ||
+                             status == DownloadManager.STATUS_RUNNING ||
+                             status == DownloadManager.STATUS_PAUSED ||
+                             status == DownloadManager.STATUS_SUCCESSFUL;
+                  } catch (Exception ignored) {
+                      return false;
+                  } finally {
+                      if (cursor != null) cursor.close();
+                  }
+              }
+          
+              private static void installDownloadedIfReady(Activity activity, boolean admin) {
+                  try {
+                      SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                      long id = prefs.getLong("download_id", -1L);
+                      if (id <= 0) return;
+                      DownloadManager manager = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
+                      if (manager == null) return;
+                      Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id));
+                      if (cursor == null) return;
+                      int status;
+                      try {
+                          if (!cursor.moveToFirst()) return;
+                          status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                      } finally {
+                          cursor.close();
+                      }
+                      if (status == DownloadManager.STATUS_FAILED) {
+                          prefs.edit().remove("download_id").remove("download_version").putLong("last_check_at", 0L).apply();
+                          return;
+                      }
+                      if (status != DownloadManager.STATUS_SUCCESSFUL) return;
+          
+                      String targetVersion = prefs.getString("download_version", "");
+                      if (!targetVersion.isEmpty() && !"manual".equals(targetVersion)) {
+                          try {
+                              if (compareVersions(installedVersion(activity), targetVersion) >= 0) {
+                                  manager.remove(id);
+                                  prefs.edit().remove("download_id").remove("download_version").remove("installer_launched_id").apply();
+                                  return;
+                              }
+                          } catch (Exception ignored) {}
+                      }
+          
+                      Uri apkUri = manager.getUriForDownloadedFile(id);
+                      if (apkUri == null) return;
+                      if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
+                          if (prefs.getLong("settings_launched_id", -1L) != id) {
+                              prefs.edit().putLong("settings_launched_id", id).apply();
+                              Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                  Uri.parse("package:" + activity.getPackageName()));
+                              activity.startActivityForResult(settings, UNKNOWN_SOURCE_SETTINGS);
+                          }
+                          return;
+                      }
+                      if (prefs.getLong("installer_launched_id", -1L) == id) return;
+                      prefs.edit().putLong("installer_launched_id", id).apply();
+                      Intent install = new Intent(Intent.ACTION_VIEW);
+                      install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                      install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      activity.startActivity(install);
+                  } catch (Exception error) {
+                      android.util.Log.w(TAG, "Android installer could not be opened", error);
+                      Toast.makeText(activity, "नया अपडेट डाउनलोड हो गया है। डाउनलोड नोटिफिकेशन से APK खोलकर Install करें।", Toast.LENGTH_LONG).show();
+                  }
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("app-source/GudiyaTaxiPartner")
+          manifest=root/"app/src/main/AndroidManifest.xml"
+          text=manifest.read_text(encoding="utf-8")
+          permission='    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if "android.permission.REQUEST_INSTALL_PACKAGES" not in text:
+              if "<application" not in text: raise SystemExit("Manifest application tag not found")
+              text=text.replace("<application",permission+"\n    <application",1)
+              manifest.write_text(text,encoding="utf-8")
+          activity=root/"app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          java=activity.read_text(encoding="utf-8")
+          if java.count("checkForAppUpdate();")!=1: raise SystemExit("Expected exactly one legacy User App update-check invocation")
+          java=java.replace("checkForAppUpdate();","",1)
+          pattern=re.compile(r"(@Override\\s+protected\\s+void\\s+onResume\\s*\\(\\s*\\)\\s*\\{\\s*super\\.onResume\\(\\);)")
+          java,count=pattern.subn(r"\\1\\n        GudiyaApkAutoUpdater.onResume(this, false);",java,count=1)
+          if count==0:
+              end=re.search(r"\\n}\\s*$",java)
+              if not end: raise SystemExit("Could not add User App onResume updater hook")
+              java=java[:end.start()]+"\\n    @Override protected void onResume() {\\n        super.onResume();\\n        GudiyaApkAutoUpdater.onResume(this, false);\\n    }\\n"+java[end.start():]
+          if "GudiyaApkAutoUpdater.onResume(this, false);" not in java: raise SystemExit("User App updater hook validation failed")
+          activity.write_text(java,encoding="utf-8")
+          print("User App native updater installed: automatic release check, APK download and Android installer handoff.")
+          PY
+          grep -Fq 'android.permission.REQUEST_INSTALL_PACKAGES' "$ROOT/app/src/main/AndroidManifest.xml"
+          grep -Fq 'GudiyaApkAutoUpdater.onResume(this, false);' "$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
 
       - name: Prepare stable signing key
         shell: bash
@@ -1208,7 +1506,7 @@ jobs:
           test -n "$AAPT" || (echo "Missing aapt"; exit 1)
           test -n "$APKSIGNER" || (echo "Missing apksigner"; exit 1)
           BADGING="$("$AAPT" dump badging gudiya-taxi-partner.apk)"
-          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='44' versionName='1.3.22'" >/dev/null || {
+          echo "$BADGING" | grep -F "package: name='com.gudiyataxipartner' versionCode='44' versionName='1.3.23'" >/dev/null || {
             echo "ERROR: User APK package/version metadata mismatch."
             echo "$BADGING" | head -5
             exit 1
