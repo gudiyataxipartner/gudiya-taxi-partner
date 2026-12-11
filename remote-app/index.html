@@ -156,7 +156,7 @@ function updateHomeMembershipVisibility() {
   const section = document.getElementById('homeMembershipSection');
   if (!section) return;
   const signed = !!getToken() && !!currentUser;
-  section.classList.toggle('hidden', signed && (!membershipStatusLoaded || currentMembershipActive));
+  section.classList.toggle('hidden', signed && membershipStatusLoaded && currentMembershipActive);
 }
 
 function verificationIsComplete(user) {
@@ -753,6 +753,6 @@ async function refreshMembership() {
     }
   }
 }
-(function init(){['authName','authPhone','authPassword','qfrom','qto','from','to','date','time','payout','notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMode('login',false);apiStatus();if(getToken()&&apiReady())refreshProfile();else updateUserUI(null);})();
+(function init(){['authName','authPhone','authPassword','qfrom','qto','from','to','date','time','payout','notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});setAuthMode('login',false);apiStatus();updateHomeMembershipVisibility();if(getToken()&&apiReady())refreshProfile();else updateUserUI(null);})();
 </script>
 </body></html>
