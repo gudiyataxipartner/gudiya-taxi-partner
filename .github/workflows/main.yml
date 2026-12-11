@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths:
       - "Gudiya-Taxi-Partner-New-Project.zip"
-      - ".github/workflows/main.yml"
 
 permissions:
   contents: write
@@ -93,8 +92,8 @@ jobs:
                   "}catch(serverError){alert((editingDutyId?'ड्यूटी अपडेट नहीं हो सकी: ':'ड्यूटी सर्वर पर पोस्ट नहीं हुई: ')+(serverError.message||'कृपया इंटरनेट/API जाँचकर फिर प्रयास करें।')+' आपके भरे हुए विवरण फॉर्म में सुरक्षित हैं।');return}",
               ),
               (r"""${sourceGroup?`<div class="notice">WhatsApp ग्रुप: <b>${esc(sourceGroup)}</b></div>`:''}""", "''"),
-              ("<p style=\"margin:0 0 10px;line-height:1.5\">सदस्यता प्लान उपलब्ध हैं। भुगतान सुविधा पर अभी काम चल रहा है। नया भुगतान विकल्प शुरू होने तक कोई भुगतान नहीं होगा और सदस्यता अपने-आप सक्रिय नहीं होगी।</p>", "<p style=\"margin:0 0 10px;line-height:1.5\">सदस्यता का भुगतान BharatPe UPI से किया जा सकता है। प्लान चुनें, UPI ऐप में भुगतान करें और UTR / Transaction ID जमा करें। बैंक/UPI में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>"),
-              ("<div class=\"notice\" style=\"margin-top:10px\">भुगतान विकल्प जल्द उपलब्ध होगा।</div>", "<div class=\"notice\" style=\"margin-top:10px\">भुगतान जमा होने पर Admin BharatPe/UPI में रकम और UTR की पुष्टि करेगा।</div>"),
+              ("<p style=\"margin:0 0 10px;line-height:1.5\">सदस्यता प्लान उपलब्ध हैं। भुगतान सुविधा पर अभी काम चल रहा है। नया भुगतान विकल्प शुरू होने तक कोई भुगतान नहीं होगा और सदस्यता अपने-आप सक्रिय नहीं होगी।</p>", "<p style=\"margin:0 0 10px;line-height:1.5\">सदस्यता का भुगतान Kotak 811 UPI से किया जा सकता है। प्लान चुनें, UPI ऐप में भुगतान करें और UTR / Transaction ID जमा करें। बैंक/UPI में रकम की पुष्टि और Admin approval के बाद ही सदस्यता सक्रिय होगी।</p>"),
+              ("<div class=\"notice\" style=\"margin-top:10px\">भुगतान विकल्प जल्द उपलब्ध होगा।</div>", "<div class=\"notice\" style=\"margin-top:10px\">भुगतान जमा होने पर Admin Kotak 811/UPI में रकम और UTR की पुष्टि करेगा।</div>"),
               ("let selectedUpiPlan=1;function startUpiPayment(months=1){if(!getToken())", "let selectedUpiPlan=1;function startUpiPayment(months=1){if(window.__gudiyaPaymentPending){alert('आपका भुगतान पहले से Admin के पास Pending है। कृपया सत्यापन पूरा होने तक दूसरा भुगतान न करें।');return}if(!getToken())"),
               ("document.getElementById('upiUtr').value='';}catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;", "document.getElementById('upiUtr').value='';await refreshMembership();}catch(e){box.className='warn';box.textContent='जमा नहीं हुआ: '+e.message;"),
           ]
@@ -116,7 +115,7 @@ jobs:
           content = content.replace(remote_render_old, remote_render_new, 1)
 
           # Replace only the membership status refresher, irrespective of minified whitespace.
-          refresh_membership_function = r"""async function refreshMembership(){if(!getToken()||!apiReady())return;const box=document.getElementById('paymentMessage');try{const d=await apiRequest('/api/membership');if(!box)return;const request=d.paymentRequest||null;window.__gudiyaPaymentPending=request?.status==='pending';document.querySelectorAll('#membership .membership-option button').forEach(button=>{button.disabled=!!window.__gudiyaPaymentPending});if(request?.status==='pending'){document.getElementById('upiPaymentForm')?.classList.add('hidden');box.className='warn';box.textContent=(d.active?'आपकी वर्तमान सदस्यता सक्रिय है। ':'')+'आपका ₹'+request.amount_rupees+' का UPI भुगतान अनुरोध Pending है। Admin बैंक/UPI में UTR सत्यापित करेगा। पुष्टि होने तक दूसरा भुगतान न करें।';return;}if(d.active){const manualPaid=String(d.adminOverride?.status||'').toLowerCase()==='paid'||String(d.subscription?.provider||'').toLowerCase()==='admin_extension';box.className='success';box.textContent=manualPaid?'MANUAL PAID · Admin ने आपकी सदस्यता 30 दिनों के लिए सक्रिय की है।':'आपकी '+(d.subscription?.amount_rupees||'चुनी गई')+' रुपये की सदस्यता सक्रिय है।';return;}if(request?.status==='rejected'){box.className='warn';box.textContent='पिछला UPI भुगतान अनुरोध अस्वीकार हुआ। '+(request.admin_note?'Admin note: '+request.admin_note:'कृपया UTR और भुगतान विवरण जाँचकर दोबारा प्रयास करें।');return;}box.className='warn';box.textContent='सदस्यता सक्रिय नहीं है। BharatPe UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';}catch(e){if(box){box.className='warn';box.textContent='सदस्यता स्थिति लोड नहीं हुई: '+e.message}}}"""
+          refresh_membership_function = r"""async function refreshMembership(){if(!getToken()||!apiReady())return;const box=document.getElementById('paymentMessage');try{const d=await apiRequest('/api/membership');if(!box)return;const request=d.paymentRequest||null;window.__gudiyaPaymentPending=request?.status==='pending';document.querySelectorAll('#membership .membership-option button').forEach(button=>{button.disabled=!!window.__gudiyaPaymentPending});if(request?.status==='pending'){document.getElementById('upiPaymentForm')?.classList.add('hidden');box.className='warn';box.textContent=(d.active?'आपकी वर्तमान सदस्यता सक्रिय है। ':'')+'आपका ₹'+request.amount_rupees+' का UPI भुगतान अनुरोध Pending है। Admin बैंक/UPI में UTR सत्यापित करेगा। पुष्टि होने तक दूसरा भुगतान न करें।';return;}if(d.active){const manualPaid=String(d.adminOverride?.status||'').toLowerCase()==='paid'||String(d.subscription?.provider||'').toLowerCase()==='admin_extension';box.className='success';box.textContent=manualPaid?'MANUAL PAID · Admin ने आपकी सदस्यता 30 दिनों के लिए सक्रिय की है।':'आपकी '+(d.subscription?.amount_rupees||'चुनी गई')+' रुपये की सदस्यता सक्रिय है।';return;}if(request?.status==='rejected'){box.className='warn';box.textContent='पिछला UPI भुगतान अनुरोध अस्वीकार हुआ। '+(request.admin_note?'Admin note: '+request.admin_note:'कृपया UTR और भुगतान विवरण जाँचकर दोबारा प्रयास करें।');return;}box.className='warn';box.textContent='सदस्यता सक्रिय नहीं है। Kotak 811 UPI से प्लान चुनें और भुगतान के बाद UTR जमा करें।';}catch(e){if(box){box.className='warn';box.textContent='सदस्यता स्थिति लोड नहीं हुई: '+e.message}}}"""
           content, refresh_count = re.subn(
               r"async function refreshMembership\(\)\{[\s\S]*?\}(?=\s*\(function init\(\)\{)",
               lambda match: refresh_membership_function,
@@ -778,7 +777,7 @@ jobs:
           grep -Fq 'id="date" type="date" required' app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           grep -Fq 'id="time" type="time" required' app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           grep -Fq "gudiyaUpdateGate" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "सदस्यता का भुगतान BharatPe UPI से किया जा सकता है" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+          grep -Fq "सदस्यता का भुगतान Kotak 811 UPI से किया जा सकता है" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
           if grep -Fq "भुगतान सुविधा पर अभी काम चल रहा है" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html; then echo "Stale membership payment text remains"; exit 1; fi
           grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
           grep -Fq "display:none" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
@@ -793,7 +792,7 @@ jobs:
           name: user-app-source-patch-debug
           path: patch-debug.log
           if-no-files-found: warn
-      - name: Add verified BharatPe QR and align UPI app payment request
+      - name: Add verified Kotak 811 QR and align UPI app payment request
         shell: bash
         run: |
           set -euo pipefail
@@ -804,48 +803,25 @@ jobs:
           root = Path("app-source/GudiyaTaxiPartner")
           assets = root / "app/src/main/assets"
           html_path = assets / "index.html"
-          rows_hex = ["0000000000000","0000000000000","0000000000000","0000000000000","01fc6ac2a47f0","0105e84c00410","0175e310535d0","01751643b95d0","017498120f5d0","01047b8d14410","01fd5555557f0","0001029393000","01055c40afce0","01ca825a3a3c0","00a70148f5180","0048364210080","017ffa3213720","015a9cd171b10","00af18a8ac580","01e3472551bf0","008f6bf488850","01fab5d3925a0","01f6c13f2be70","00e133c6010a0","003f271bc82d0","01b37ae8aa760","009c5918a9b80","0028b54c019a0","012d0cbde3600","00f17d2323710","001e030a30a00","0183cc13555c0","0116fed7e8160","0123224432400","01cfe2ed2a310","0151bc4621e40","010ddb07edf20","0001b17a03160","01fc2d557f540","0104de08171a0","0174cbdac3fa0","01746db335a00","01746f4537560","01046332567d0","01fde04e8a840","0000000000000","0000000000000","0000000000000","0000000000000"]
-          size = len(rows_hex)
-          if size != 49:
-              raise SystemExit("Verified BharatPe QR matrix size is invalid.")
-          path = []
-          for y, encoded in enumerate(rows_hex):
-              bits = format(int(encoded, 16), f"0{size}b")
-              if len(bits) != size:
-                  raise SystemExit("Verified BharatPe QR matrix row is invalid.")
-              x = 0
-              while x < size:
-                  if bits[x] == "0":
-                      x += 1
-                      continue
-                  start_x = x
-                  while x < size and bits[x] == "1":
-                      x += 1
-                  width = x - start_x
-                  path.append(f"M{start_x} {y}h{width}v1h-{width}z")
-          svg = (
-              f'<svg xmlns="http://www.w3.org/2000/svg" width="588" height="588" '
-              f'viewBox="0 0 {size} {size}" shape-rendering="crispEdges" '
-              f'role="img" aria-label="Verified BharatPe UPI merchant QR code">'
-              f'<rect width="{size}" height="{size}" fill="#fff"/>'
-              f'<path fill="#000" d="{"".join(path)}"/></svg>'
-          )
-          qr_path = assets / "payment-qr.svg"
-          qr_path.write_text(svg, encoding="utf-8")
-          if not qr_path.is_file() or qr_path.stat().st_size < 5000:
-              raise SystemExit("Verified BharatPe QR asset was not generated correctly.")
+          source_qr = Path("remote-app/payment-qr.svg")
+          if not source_qr.is_file():
+              raise SystemExit("Current Kotak QR asset is missing.")
+          qr_svg = source_qr.read_text(encoding="utf-8")
+          if "Kotak 811 UPI QR" not in qr_svg or "8854829431@kotakbank" not in qr_svg:
+              raise SystemExit("Current Kotak QR asset failed identity validation.")
+          (assets / "payment-qr.svg").write_text(qr_svg, encoding="utf-8")
 
           html = html_path.read_text(encoding="utf-8")
           markup_pattern = r'(<p id="upiAmountLabel">[^<]*</p>\s*)<a id="upiPayLink"[^>]*>.*?</a>'
           def replace_payment_markup(match):
               return match.group(1) + (
-                  '<div id="bharatpeQrFallback" class="card" style="margin:12px 0;text-align:center;background:#fff">'
-                  '<b>📷 BharatPe QR स्कैन करके भुगतान करें</b>'
-                  '<img src="payment-qr.svg" alt="Verified BharatPe UPI merchant QR code" '
+                  '<div id="kotakQrPayment" class="card" style="margin:12px 0;text-align:center;background:#fff">'
+                  '<b>📷 Kotak 811 QR स्कैन करके भुगतान करें</b>'
+                  '<img src="payment-qr.svg" alt="Kotak 811 UPI QR code for 8854829431@kotakbank" '
                   'style="display:block;width:min(100%,280px);height:auto;margin:12px auto;background:#fff" />'
                   '<p style="font-size:13px;line-height:1.6">दूसरे मोबाइल से QR स्कैन करें या ऊपर UPI विकल्प चुनें। भुगतान में चुने हुए प्लान की पूरी रकम भरें: '
                   '<b id="upiQrAmount">—</b>।</p>'
-                  '<p style="font-size:12px;overflow-wrap:anywhere">UPI ID: <b>BHARATPE2Q0G0U8Z8L34528@unitype</b></p>'
+                  '<p style="font-size:12px;overflow-wrap:anywhere">UPI ID: <b>8854829431@kotakbank</b></p>'
                   '</div>'
                   '<a id="upiPayLink" class="btn teal" style="display:block;text-align:center;text-decoration:none" href="#">📲 UPI ऐप खोलें और रकम भरें</a>'
               )
@@ -860,19 +836,19 @@ jobs:
           if amount_count != 1:
               raise SystemExit(f"Membership QR amount display target count: {amount_count}")
 
-          old_params = "const params=new URLSearchParams({pa:'BHARATPE2Q0G0U8Z8L34528@unitype',pn:'Gudiya Taxi Partner',am:String(amount),cu:'INR',tn:'Gudiya Taxi Partner membership '+selectedUpiPlan+' month'});"
-          new_params = "const params=new URLSearchParams({pa:'BHARATPE2Q0G0U8Z8L34528@unitype',pn:'BharatPe Merchant',cu:'INR',tn:'Pay To BharatPe Merchant'});"
-          if html.count(old_params) != 1:
-              raise SystemExit("Old UPI payment request payload not found exactly once.")
-          html = html.replace(old_params, new_params, 1)
+          new_params = "const params=new URLSearchParams({pa:'8854829431@kotakbank',pn:'VIKAS KUMAR SHARMA',cu:'INR',tn:'Gudiya Taxi Partner Membership'});"
+          params_pattern = r"const params=new URLSearchParams\(\{(?=[^}]*\bpa:)[^}]*\}\);"
+          html, params_count = re.subn(params_pattern, lambda _: new_params, html, count=1)
+          if params_count != 1:
+              raise SystemExit("UPI payment request payload was not found exactly once.")
 
           old_message = "box.textContent='अब UPI ऐप खोलें, भुगतान पूरा करें और फिर UTR / Transaction ID नीचे जमा करें। भुगतान की पुष्टि होने तक membership active नहीं होगी।';"
-          new_message = "box.textContent='UPI ऐप में BharatPe Merchant चुनें और ठीक ₹'+amount+' भरकर भुगतान करें। QR से भी यही भुगतान कर सकते हैं। सफल भुगतान के बाद UTR / Transaction ID जमा करें। Admin पुष्टि के बाद ही membership active होगी।';"
+          new_message = "box.textContent='UPI ऐप में VIKAS KUMAR SHARMA चुनें और ठीक ₹'+amount+' भरकर भुगतान करें। QR से भी यही भुगतान कर सकते हैं। सफल भुगतान के बाद UTR / Transaction ID जमा करें। Admin पुष्टि के बाद ही membership active होगी।';"
           if html.count(old_message) != 1:
-              raise SystemExit("Old UPI payment instructions not found exactly once.")
+              raise SystemExit("Old generic UPI payment instructions not found exactly once.")
           html = html.replace(old_message, new_message, 1)
           html_path.write_text(html, encoding="utf-8")
-          print("Old UPI button now sends the exact same merchant payload as the working BharatPe QR; plan amount is entered manually.")
+          print("APK source now uses the current Kotak 811 QR and UPI ID.")
           PY
           python3 - <<'PY'
           from pathlib import Path
@@ -885,12 +861,11 @@ jobs:
           PY
           node --check /tmp/gudiya-inline-payment.js
           test -s app-source/GudiyaTaxiPartner/app/src/main/assets/payment-qr.svg
-          grep -Fq "bharatpeQrFallback" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "pn:'BharatPe Merchant'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "tn:'Pay To BharatPe Merchant'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          grep -Fq "ठीक ₹'+amount+' भरकर भुगतान करें" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
-          if grep -Fq "pn:'Gudiya Taxi Partner'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html; then echo "Old mismatched merchant name remains in UPI payment payload"; exit 1; fi
-          if grep -Fq "am:String(amount)" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html; then echo "Old prefilled amount remains in UPI payment payload"; exit 1; fi
+          grep -Fq "kotakQrPayment" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+          grep -Fq "8854829431@kotakbank" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+          grep -Fq "pa:'8854829431@kotakbank'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+          grep -Fq "pn:'VIKAS KUMAR SHARMA'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+          grep -Fq "tn:'Gudiya Taxi Partner Membership'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
 
       - name: Register FCM token whenever the User App opens or returns to foreground
         shell: bash
