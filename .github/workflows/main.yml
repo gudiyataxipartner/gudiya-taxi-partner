@@ -1448,12 +1448,12 @@ jobs:
           java=activity.read_text(encoding="utf-8")
           if java.count("checkForAppUpdate();")!=1: raise SystemExit("Expected exactly one legacy User App update-check invocation")
           java=java.replace("checkForAppUpdate();","",1)
-          pattern=re.compile(r"(@Override\\s+protected\\s+void\\s+onResume\\s*\\(\\s*\\)\\s*\\{\\s*super\\.onResume\\(\\);)")
-          java,count=pattern.subn(r"\\1\\n        GudiyaApkAutoUpdater.onResume(this, false);",java,count=1)
+          pattern=re.compile(r"(@Override\s+protected\s+void\s+onResume\s*\(\s*\)\s*\{\s*super\.onResume\(\);)")
+          java,count=pattern.subn(r"\1\n        GudiyaApkAutoUpdater.onResume(this, false);",java,count=1)
           if count==0:
-              end=re.search(r"\\n}\\s*$",java)
+              end=re.search(r"\n}\s*$",java)
               if not end: raise SystemExit("Could not add User App onResume updater hook")
-              java=java[:end.start()]+"\\n    @Override protected void onResume() {\\n        super.onResume();\\n        GudiyaApkAutoUpdater.onResume(this, false);\\n    }\\n"+java[end.start():]
+              java=java[:end.start()]+"\n    @Override protected void onResume() {\n        super.onResume();\n        GudiyaApkAutoUpdater.onResume(this, false);\n    }\n"+java[end.start():]
           if "GudiyaApkAutoUpdater.onResume(this, false);" not in java: raise SystemExit("User App updater hook validation failed")
           activity.write_text(java,encoding="utf-8")
           print("User App native updater installed: automatic release check, APK download and Android installer handoff.")
