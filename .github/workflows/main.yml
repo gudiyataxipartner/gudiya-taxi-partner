@@ -1690,8 +1690,8 @@ jobs:
 
           gradle = root / "app/build.gradle.kts"
           build = gradle.read_text(encoding="utf-8")
-          code = re.search(r"versionCode\\s*=\\s*(\\d+)", build)
-          name = re.search(r'versionName\\s*=\\s*"([^"]+)"', build)
+          code = re.search(r"versionCode\s*=\s*(\d+)", build)
+          name = re.search(r'versionName\s*=\s*"([^"]+)"', build)
           if not code or not name:
               raise SystemExit("Could not read current native app version.")
           new_code = int(code.group(1)) + 1
@@ -1700,14 +1700,14 @@ jobs:
               raise SystemExit("Unexpected app version format: " + name.group(1))
           parts[-1] = str(int(parts[-1]) + 1)
           new_name = ".".join(parts)
-          build = re.sub(r"versionCode\\s*=\\s*\\d+", "versionCode = " + str(new_code), build, count=1)
+          build = re.sub(r"versionCode\s*=\s*\d+", "versionCode = " + str(new_code), build, count=1)
           build = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "' + new_name + '"', build, count=1)
           gradle.write_text(build, encoding="utf-8")
 
           config = Path("remote-app/config.js")
           if config.exists():
               text = config.read_text(encoding="utf-8")
-              text = re.sub(r"window\\.GUDIYA_APP_VERSION\\s*=\\s*'[^']*';", "window.GUDIYA_APP_VERSION = '" + new_name + "';", text, count=1)
+              text = re.sub(r"window\.GUDIYA_APP_VERSION\s*=\s*'[^']*';", "window.GUDIYA_APP_VERSION = '" + new_name + "';", text, count=1)
               config.write_text(text, encoding="utf-8")
 
           # Keep the distributable source archive in sync with the APK source.
@@ -1742,7 +1742,7 @@ jobs:
           print("WhatsApp Group + Channel listener added; Notification Access prompt and authenticated import bridge installed.")
           print("Native app version: " + new_name + " (code " + str(new_code) + ").")
           PY
-          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\n'.join(re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
+          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\n'.join(re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html remote-app/config.js
