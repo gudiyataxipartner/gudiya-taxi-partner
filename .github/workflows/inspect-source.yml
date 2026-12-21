@@ -106,3 +106,32 @@ jobs:
                 d=json.loads(p.read_text(encoding="utf-8"))
                 print("project_id=",d.get("project_info",{}).get("project_id"))
           PY
+
+      - name: Inspect Android notification listener source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("app-source/GudiyaTaxiPartner")
+          java_root=root/"app/src/main/java"
+          patterns=("NotificationListenerService","Notification.EXTRA_TITLE","StatusBarNotification","com.whatsapp","notificationListener","NotificationListener")
+          print("=== ANDROID SOURCE FILES ===")
+          for p in sorted(java_root.rglob("*")):
+              if p.suffix.lower() in (".kt",".java"):
+                  s=p.read_text(encoding="utf-8")
+                  if any(x.lower() in s.lower() for x in patterns):
+                      print("\\n===== "+str(p.relative_to(root))+" =====")
+                      lines=s.splitlines()
+                      hits=[i for i,line in enumerate(lines) if any(x.lower() in line.lower() for x in patterns)]
+                      shown=set()
+                      for i in hits:
+                          for j in range(max(0,i-12),min(len(lines),i+30)):
+                              if j not in shown:
+                                  print(f"{j+1}: {lines[j]}")
+                                  shown.add(j)
+          manifest=root/"app/src/main/AndroidManifest.xml"
+          print("\\n===== ANDROID MANIFEST =====")
+          print(manifest.read_text(encoding="utf-8") if manifest.exists() else "missing")
+          PY
