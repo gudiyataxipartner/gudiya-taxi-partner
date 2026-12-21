@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "Gudiya-Taxi-Partner-New-Project.zip"
+      - ".github/workflows/main.yml"
 
 permissions:
   contents: write
@@ -1435,6 +1436,318 @@ jobs:
           PY
           grep -Fq 'android.permission.REQUEST_INSTALL_PACKAGES' "$ROOT/app/src/main/AndroidManifest.xml"
           grep -Fq 'GudiyaApkAutoUpdater.onResume(this, false);' "$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+
+      - name: Enable WhatsApp Group and Channel duty notification import
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="app-source/GudiyaTaxiPartner"
+          JAVA_DIR="$ROOT/app/src/main/java/com/gudiyataxipartner"
+          mkdir -p "$JAVA_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re
+
+          root = Path("app-source/GudiyaTaxiPartner")
+          java_path = root / "app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          manifest_path = root / "app/src/main/AndroidManifest.xml"
+          html_path = root / "app/src/main/assets/index.html"
+          remote_html_path = Path("remote-app/index.html")
+          listener_path = root / "app/src/main/java/com/gudiyataxipartner/WhatsAppNotificationListener.java"
+
+          listener_source = r'''package com.gudiyataxipartner;
+
+          import android.app.Notification;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.os.Parcelable;
+          import android.service.notification.NotificationListenerService;
+          import android.service.notification.StatusBarNotification;
+          import org.json.JSONObject;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
+
+          public final class WhatsAppNotificationListener extends NotificationListenerService {
+              private static final String PREFS = "gudiya_taxi_partner_local_data";
+              private static final String TOKEN_KEY = "whatsapp_import_auth_token";
+              private static final String IMPORT_URL = "https://gudiya-taxi-partner-api-1.onrender.com/api/duties/import/whatsapp";
+              private static final Pattern PHONE = Pattern.compile("(?<!\\\\d)(?:\\\\+?91[\\\\s-]?)?([6-9]\\\\d{9})(?!\\\\d)");
+              private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+              @Override
+              public void onNotificationPosted(StatusBarNotification sbn) {
+                  if (sbn == null) return;
+                  String packageName = sbn.getPackageName();
+                  if (!"com.whatsapp".equals(packageName) && !"com.whatsapp.w4b".equals(packageName)) return;
+                  Notification notification = sbn.getNotification();
+                  if (notification == null || notification.extras == null || sbn.isOngoing()) return;
+
+                  Bundle extras = notification.extras;
+                  CharSequence titleValue = extras.getCharSequence(Notification.EXTRA_TITLE);
+                  CharSequence conversationValue = extras.getCharSequence("android.conversationTitle");
+                  CharSequence bodyValue = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+                  if (bodyValue == null || bodyValue.length() == 0) bodyValue = extras.getCharSequence(Notification.EXTRA_TEXT);
+
+                  StringBuilder message = new StringBuilder();
+                  String senderName = "";
+                  Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+                  if (messages != null) {
+                      for (Parcelable item : messages) {
+                          if (!(item instanceof Bundle)) continue;
+                          Bundle messageBundle = (Bundle) item;
+                          CharSequence line = messageBundle.getCharSequence("text");
+                          if (line != null && line.length() > 0) {
+                              if (message.length() > 0) message.append('\\n');
+                              message.append(line);
+                          }
+                          CharSequence sender = messageBundle.getCharSequence("sender");
+                          if (sender != null && sender.length() > 0) senderName = sender.toString();
+                      }
+                  }
+                  if (message.length() == 0 && bodyValue != null) message.append(bodyValue);
+                  if (message.length() == 0) {
+                      CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+                      if (lines != null) for (CharSequence line : lines) {
+                          if (line != null && line.length() > 0) {
+                              if (message.length() > 0) message.append('\\n');
+                              message.append(line);
+                          }
+                      }
+                  }
+
+                  String messageText = message.toString().trim();
+                  String sourceName = conversationValue != null && conversationValue.length() > 0
+                      ? conversationValue.toString().trim()
+                      : (titleValue == null ? "" : titleValue.toString().trim());
+                  if (sourceName.isEmpty()) sourceName = "WhatsApp";
+                  if (messageText.isEmpty() || messageText.length() > 5000) return;
+
+                  boolean messagingNotification = messages != null
+                      || conversationValue != null
+                      || Notification.CATEGORY_MESSAGE.equals(notification.category);
+                  String sourceType = messagingNotification ? "whatsapp" : "whatsapp_channel";
+                  String finalSenderName = senderName;
+                  String finalSourceName = sourceName;
+                  String finalMessage = messageText;
+                  String finalSourceType = sourceType;
+                  worker.execute(() -> forwardDutyNotification(finalSourceName, finalSenderName, finalMessage, finalSourceType));
+              }
+
+              private void forwardDutyNotification(String sourceName, String senderName, String message, String sourceType) {
+                  SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                  String token = prefs.getString(TOKEN_KEY, "");
+                  if (token == null || token.trim().isEmpty()) return;
+
+                  HttpURLConnection connection = null;
+                  try {
+                      JSONObject payload = new JSONObject();
+                      payload.put("groupName", sourceName);
+                      payload.put("sourceName", sourceName);
+                      payload.put("sourceType", sourceType);
+                      payload.put("senderName", senderName == null ? "" : senderName);
+                      payload.put("senderPhone", extractPhone(message));
+                      payload.put("message", message);
+
+                      connection = (HttpURLConnection) new URL(IMPORT_URL).openConnection();
+                      connection.setRequestMethod("POST");
+                      connection.setConnectTimeout(10000);
+                      connection.setReadTimeout(15000);
+                      connection.setDoOutput(true);
+                      connection.setRequestProperty("Authorization", "Bearer " + token);
+                      connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                      byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
+                      connection.setFixedLengthStreamingMode(body.length);
+                      try (OutputStream output = connection.getOutputStream()) {
+                          output.write(body);
+                      }
+                      int status = connection.getResponseCode();
+                      if (status == HttpURLConnection.HTTP_UNAUTHORIZED || status == HttpURLConnection.HTTP_FORBIDDEN) {
+                          prefs.edit().remove(TOKEN_KEY).apply();
+                      }
+                  } catch (Exception ignored) {
+                      // A later WhatsApp notification will retry; never block WhatsApp itself.
+                  } finally {
+                      if (connection != null) connection.disconnect();
+                  }
+              }
+
+              private String extractPhone(String message) {
+                  Matcher matcher = PHONE.matcher(message == null ? "" : message);
+                  return matcher.find() ? matcher.group(1) : "";
+              }
+          }
+          '''
+          listener_path.write_text(listener_source, encoding="utf-8")
+
+          native_methods = r'''
+              @JavascriptInterface
+              public void saveWhatsAppImportToken(String token) {
+                  String value = token == null ? "" : token.trim();
+                  if (value.length() > 4096) return;
+                  getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                      .putString("whatsapp_import_auth_token", value).apply();
+              }
+
+              private boolean isWhatsAppNotificationAccessEnabled() {
+                  String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+                  String component = getPackageName() + "/" + WhatsAppNotificationListener.class.getName();
+                  return enabled != null && enabled.contains(component);
+              }
+
+              private void maybePromptWhatsAppNotificationAccess() {
+                  if (Build.VERSION.SDK_INT < 18 || isWhatsAppNotificationAccessEnabled() || isFinishing()) return;
+                  new AlertDialog.Builder(this)
+                      .setTitle("WhatsApp Duty Import")
+                      .setMessage("Gudiya Taxi Partner को WhatsApp Groups और Channels की duty notifications पढ़कर import करने के लिए Notification Access अनुमति चाहिए। ऐप केवल WhatsApp notifications को import API तक भेजेगा। अनुमति देने के लिए Android Settings खुलेगी।")
+                      .setPositiveButton("अनुमति दें", (dialog, which) -> {
+                          try {
+                              startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                          } catch (Exception ignored) { }
+                      })
+                      .setNegativeButton("बाद में", null)
+                      .show();
+              }
+
+          '''
+          java = java_path.read_text(encoding="utf-8")
+          if "saveWhatsAppImportToken" not in java:
+              marker = "    @JavascriptInterface\\n    public void registerForPush() {"
+              if java.count(marker) != 1:
+                  raise SystemExit("Could not find MainActivity native bridge insertion point.")
+              java = java.replace(marker, native_methods + marker, 1)
+          for imp in ("import android.os.Handler;", "import android.os.Looper;", "import android.provider.Settings;"):
+              if imp not in java:
+                  java = java.replace("import android.os.Build;\\n", "import android.os.Build;\\n" + imp + "\\n", 1)
+          if "maybePromptWhatsAppNotificationAccess();" not in java:
+              if java.count("        checkForAppUpdate();") != 1:
+                  raise SystemExit("Could not find MainActivity startup update call.")
+              java = java.replace(
+                  "        checkForAppUpdate();",
+                  "        checkForAppUpdate();\\n        new Handler(Looper.getMainLooper()).postDelayed(this::maybePromptWhatsAppNotificationAccess, 1800);",
+                  1
+              )
+          java_path.write_text(java, encoding="utf-8")
+
+          manifest = manifest_path.read_text(encoding="utf-8")
+          if "WhatsAppNotificationListener" not in manifest:
+              service = '''        <service
+                      android:name=".WhatsAppNotificationListener"
+                      android:label="WhatsApp Duty Import"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+          '''
+              if manifest.count("</application>") != 1:
+                  raise SystemExit("Android manifest application closing tag was not unique.")
+              manifest = manifest.replace("    </application>", service + "    </application>", 1)
+          manifest_path.write_text(manifest, encoding="utf-8")
+
+          def patch_html(path):
+              html = path.read_text(encoding="utf-8")
+              old = """function requestPushRegistration() {
+            try {
+              if (window.GudiyaNative && typeof window.GudiyaNative.registerForPush === 'function' && getToken()) {
+                window.GudiyaNative.registerForPush();
+              }
+            } catch (e) {}
+          }"""
+              new = """function requestPushRegistration() {
+            try {
+              if (window.GudiyaNative && typeof window.GudiyaNative.saveWhatsAppImportToken === 'function') {
+                window.GudiyaNative.saveWhatsAppImportToken(getToken());
+              }
+              if (window.GudiyaNative && typeof window.GudiyaNative.registerForPush === 'function' && getToken()) {
+                window.GudiyaNative.registerForPush();
+              }
+            } catch (e) {}
+          }"""
+              if "saveWhatsAppImportToken" not in html:
+                  if html.count(old) != 1:
+                      raise SystemExit("Could not locate the User App push-registration hook in " + str(path))
+                  html = html.replace(old, new, 1)
+              clear = "localStorage.removeItem(TOKEN_KEY);"
+              clear_new = "localStorage.removeItem(TOKEN_KEY);try{if(window.GudiyaNative&&typeof window.GudiyaNative.saveWhatsAppImportToken==='function')window.GudiyaNative.saveWhatsAppImportToken('')}catch(e){}"
+              if "saveWhatsAppImportToken('')" not in html:
+                  count = html.count(clear)
+                  if count < 2:
+                      raise SystemExit("Could not locate both logout and expired-session token clearing paths in " + str(path))
+                  html = html.replace(clear, clear_new)
+              path.write_text(html, encoding="utf-8")
+
+          patch_html(html_path)
+          if remote_html_path.exists():
+              patch_html(remote_html_path)
+
+          gradle = root / "app/build.gradle.kts"
+          build = gradle.read_text(encoding="utf-8")
+          code = re.search(r"versionCode\\s*=\\s*(\\d+)", build)
+          name = re.search(r'versionName\\s*=\\s*"([^"]+)"', build)
+          if not code or not name:
+              raise SystemExit("Could not read current native app version.")
+          new_code = int(code.group(1)) + 1
+          parts = name.group(1).split(".")
+          if len(parts) < 2 or not parts[-1].isdigit():
+              raise SystemExit("Unexpected app version format: " + name.group(1))
+          parts[-1] = str(int(parts[-1]) + 1)
+          new_name = ".".join(parts)
+          build = re.sub(r"versionCode\\s*=\\s*\\d+", "versionCode = " + str(new_code), build, count=1)
+          build = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "' + new_name + '"', build, count=1)
+          gradle.write_text(build, encoding="utf-8")
+
+          config = Path("remote-app/config.js")
+          if config.exists():
+              text = config.read_text(encoding="utf-8")
+              text = re.sub(r"window\\.GUDIYA_APP_VERSION\\s*=\\s*'[^']*';", "window.GUDIYA_APP_VERSION = '" + new_name + "';", text, count=1)
+              config.write_text(text, encoding="utf-8")
+
+          # Keep the distributable source archive in sync with the APK source.
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          temp = archive.with_suffix(".zip.tmp")
+          with ZipFile(archive, "r") as source, ZipFile(temp, "w", ZIP_DEFLATED) as target:
+              files = source.namelist()
+              java_entries = [n for n in files if n.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java")]
+              manifest_entries = [n for n in files if n.endswith("/app/src/main/AndroidManifest.xml")]
+              html_entries = [n for n in files if n.endswith("/app/src/main/assets/index.html")]
+              gradle_entries = [n for n in files if n.endswith("/app/build.gradle.kts")]
+              if any(len(x) != 1 for x in (java_entries, manifest_entries, html_entries, gradle_entries)):
+                  raise SystemExit("Source ZIP Android files were missing or ambiguous.")
+              replacements = {
+                  java_entries[0]: java.encode("utf-8"),
+                  manifest_entries[0]: manifest.encode("utf-8"),
+                  html_entries[0]: html_path.read_bytes(),
+                  gradle_entries[0]: gradle.read_bytes(),
+              }
+              listener_entry = java_entries[0].rsplit("/", 1)[0] + "/WhatsAppNotificationListener.java"
+              for item in source.infolist():
+                  if item.filename == listener_entry:
+                      continue
+                  target.writestr(item, replacements.get(item.filename, source.read(item.filename)))
+              target.writestr(listener_entry, listener_path.read_bytes())
+          temp.replace(archive)
+
+          # Fail the workflow before signing if any source hook or declaration is missing.
+          assert "WhatsAppNotificationListener" in manifest_path.read_text(encoding="utf-8")
+          assert "saveWhatsAppImportToken" in java_path.read_text(encoding="utf-8")
+          assert "whatsapp_channel" in listener_path.read_text(encoding="utf-8")
+          print("WhatsApp Group + Channel listener added; Notification Access prompt and authenticated import bridge installed.")
+          print("Native app version: " + new_name + " (code " + str(new_code) + ").")
+          PY
+          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\\n'.join(re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html remote-app/config.js
+          git commit -m "Add WhatsApp Group and Channel duty notification import [skip ci]" || true
+          git push origin HEAD:main
 
       - name: Prepare stable signing key
         shell: bash
