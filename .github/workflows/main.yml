@@ -1478,7 +1478,7 @@ jobs:
               private static final String PREFS = "gudiya_taxi_partner_local_data";
               private static final String TOKEN_KEY = "whatsapp_import_auth_token";
               private static final String IMPORT_URL = "https://gudiya-taxi-partner-api-1.onrender.com/api/duties/import/whatsapp";
-              private static final Pattern PHONE = Pattern.compile("(?<!\\\\d)(?:\\\\+?91[\\\\s-]?)?([6-9]\\\\d{9})(?!\\\\d)");
+              private static final Pattern PHONE = Pattern.compile("(?<!\\d)(?:\\+?91[\\s-]?)?([6-9]\\d{9})(?!\\d)");
               private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
               @Override
@@ -1504,7 +1504,7 @@ jobs:
                           Bundle messageBundle = (Bundle) item;
                           CharSequence line = messageBundle.getCharSequence("text");
                           if (line != null && line.length() > 0) {
-                              if (message.length() > 0) message.append('\\n');
+                              if (message.length() > 0) message.append('\n');
                               message.append(line);
                           }
                           CharSequence sender = messageBundle.getCharSequence("sender");
@@ -1516,7 +1516,7 @@ jobs:
                       CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
                       if (lines != null) for (CharSequence line : lines) {
                           if (line != null && line.length() > 0) {
-                              if (message.length() > 0) message.append('\\n');
+                              if (message.length() > 0) message.append('\n');
                               message.append(line);
                           }
                       }
@@ -1618,19 +1618,19 @@ jobs:
           '''
           java = java_path.read_text(encoding="utf-8")
           if "saveWhatsAppImportToken" not in java:
-              marker = "    @JavascriptInterface\\n    public void registerForPush() {"
+              marker = "    @JavascriptInterface\n    public void registerForPush() {"
               if java.count(marker) != 1:
                   raise SystemExit("Could not find MainActivity native bridge insertion point.")
               java = java.replace(marker, native_methods + marker, 1)
           for imp in ("import android.os.Handler;", "import android.os.Looper;", "import android.provider.Settings;"):
               if imp not in java:
-                  java = java.replace("import android.os.Build;\\n", "import android.os.Build;\\n" + imp + "\\n", 1)
+                  java = java.replace("import android.os.Build;\n", "import android.os.Build;\n" + imp + "\n", 1)
           if "maybePromptWhatsAppNotificationAccess();" not in java:
               if java.count("        checkForAppUpdate();") != 1:
                   raise SystemExit("Could not find MainActivity startup update call.")
               java = java.replace(
                   "        checkForAppUpdate();",
-                  "        checkForAppUpdate();\\n        new Handler(Looper.getMainLooper()).postDelayed(this::maybePromptWhatsAppNotificationAccess, 1800);",
+                  "        checkForAppUpdate();\n        new Handler(Looper.getMainLooper()).postDelayed(this::maybePromptWhatsAppNotificationAccess, 1800);",
                   1
               )
           java_path.write_text(java, encoding="utf-8")
@@ -1742,7 +1742,7 @@ jobs:
           print("WhatsApp Group + Channel listener added; Notification Access prompt and authenticated import bridge installed.")
           print("Native app version: " + new_name + " (code " + str(new_code) + ").")
           PY
-          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\\n'.join(re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
+          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\n'.join(re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html remote-app/config.js
