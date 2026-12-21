@@ -1626,11 +1626,12 @@ jobs:
               if imp not in java:
                   java = java.replace("import android.os.Build;\n", "import android.os.Build;\n" + imp + "\n", 1)
           if "maybePromptWhatsAppNotificationAccess();" not in java:
-              if java.count("        checkForAppUpdate();") != 1:
-                  raise SystemExit("Could not find MainActivity startup update call.")
+              updater_hook = "        GudiyaApkAutoUpdater.onResume(this, false);"
+              if java.count(updater_hook) != 1:
+                  raise SystemExit("Could not find MainActivity onResume auto-update hook.")
               java = java.replace(
-                  "        checkForAppUpdate();",
-                  "        checkForAppUpdate();\n        new Handler(Looper.getMainLooper()).postDelayed(this::maybePromptWhatsAppNotificationAccess, 1800);",
+                  updater_hook,
+                  updater_hook + "\n        new Handler(Looper.getMainLooper()).postDelayed(this::maybePromptWhatsAppNotificationAccess, 1800);",
                   1
               )
           java_path.write_text(java, encoding="utf-8")
@@ -1701,7 +1702,7 @@ jobs:
           parts[-1] = str(int(parts[-1]) + 1)
           new_name = ".".join(parts)
           build = re.sub(r"versionCode\s*=\s*\d+", "versionCode = " + str(new_code), build, count=1)
-          build = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "' + new_name + '"', build, count=1)
+          build = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "' + new_name + '"', build, count=1)
           gradle.write_text(build, encoding="utf-8")
 
           config = Path("remote-app/config.js")
