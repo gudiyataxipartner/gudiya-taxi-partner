@@ -1743,7 +1743,14 @@ jobs:
           print("WhatsApp Group + Channel listener added; Notification Access prompt and authenticated import bridge installed.")
           print("Native app version: " + new_name + " (code " + str(new_code) + ").")
           PY
-          node --check <(python3 -c "from pathlib import Path; import re; s=Path('remote-app/index.html').read_text(); print('\n'.join(re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S|re.I)))")
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", source, flags=re.S|re.I)
+          Path("/tmp/gudiya-whatsapp-ui.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/gudiya-whatsapp-ui.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html remote-app/config.js
