@@ -38,7 +38,25 @@ jobs:
           test -f app-source/GudiyaTaxiPartner/app/build.gradle.kts
           test -f app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
 
+      - name: Detect already patched Android source
+        id: source-preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="app-source/GudiyaTaxiPartner"
+          LISTENER="$ROOT/app/src/main/java/com/gudiyataxipartner/WhatsAppNotificationListener.java"
+          MAIN="$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          MANIFEST="$ROOT/app/src/main/AndroidManifest.xml"
+          if test -s "$LISTENER" && grep -q "saveWhatsAppImportToken" "$MAIN" && grep -q "WhatsAppNotificationListener" "$MANIFEST"; then
+            echo "already_patched=true" >> "$GITHUB_OUTPUT"
+            echo "Source ZIP already contains the WhatsApp Group/Channel listener; preserving its current app version and native changes."
+          else
+            echo "already_patched=false" >> "$GITHUB_OUTPUT"
+            echo "Source ZIP needs the standard patch sequence."
+          fi
+
       - name: Fix WhatsApp duty contact display and bump app version
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -794,6 +812,7 @@ jobs:
           path: patch-debug.log
           if-no-files-found: warn
       - name: Add verified Kotak 811 QR and align UPI app payment request
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -869,6 +888,7 @@ jobs:
           grep -Fq "tn:'Gudiya Taxi Partner Membership'" app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
 
       - name: Register FCM token whenever the User App opens or returns to foreground
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -932,6 +952,7 @@ jobs:
           grep -Fq "window.GUDIYA_APP_VERSION = '1.3.14';" app-source/GudiyaTaxiPartner/app/src/main/assets/config.js
 
       - name: Enable remote screen updates and remove Home profile button
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -1122,6 +1143,7 @@ jobs:
           if grep -Fq 'id="homeAccountBtn"' remote-app/index.html; then echo "Home button is still present"; exit 1; fi
 
       - name: Publish remote screen before building the bootstrap APK
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -1140,6 +1162,7 @@ jobs:
           }
 
       - name: Add automatic APK download and install flow
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -1438,6 +1461,7 @@ jobs:
           grep -Fq 'GudiyaApkAutoUpdater.onResume(this, false);' "$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
 
       - name: Enable WhatsApp Group and Channel duty notification import
+        if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
         run: |
           set -euo pipefail
