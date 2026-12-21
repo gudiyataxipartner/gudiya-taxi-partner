@@ -55,6 +55,58 @@ jobs:
             echo "Source ZIP needs the standard patch sequence."
           fi
 
+      - name: Ensure APK updater helper is included in the source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+
+          workflow = Path(".github/workflows/main.yml").read_text(encoding="utf-8").splitlines()
+          start = next((i for i,line in enumerate(workflow) if line.strip() == "cat > \"$JAVA_DIR/GudiyaApkAutoUpdater.java\" <<'JAVA'"), -1)
+          if start < 0:
+              raise SystemExit("Updater Java source block was not found in the build workflow.")
+          end = next((i for i in range(start + 1, len(workflow)) if workflow[i].strip() == "JAVA"), -1)
+          if end < 0:
+              raise SystemExit("Updater Java source block did not terminate correctly.")
+          body = []
+          for line in workflow[start + 1:end]:
+              body.append(line[10:] if line.startswith("          ") else line)
+          java_source = "\n".join(body) + "\n"
+          if "public final class GudiyaApkAutoUpdater" not in java_source:
+              raise SystemExit("Extracted APK updater helper source is incomplete.")
+
+          root = Path("app-source/GudiyaTaxiPartner")
+          java_dir = root / "app/src/main/java/com/gudiyataxipartner"
+          java_dir.mkdir(parents=True, exist_ok=True)
+          helper = java_dir / "GudiyaApkAutoUpdater.java"
+          helper.write_text(java_source, encoding="utf-8")
+
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          temp = archive.with_suffix(".zip.tmp")
+          with ZipFile(archive, "r") as source:
+              names = source.namelist()
+              matches = [name for name in names if name.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java")]
+              if len(matches) != 1:
+                  raise SystemExit("Could not uniquely locate MainActivity in the source archive.")
+              helper_entry = matches[0].rsplit("/", 1)[0] + "/GudiyaApkAutoUpdater.java"
+              if helper_entry not in names:
+                  with ZipFile(temp, "w", ZIP_DEFLATED) as target:
+                      for item in source.infolist():
+                          target.writestr(item, source.read(item.filename))
+                      target.writestr(helper_entry, java_source.encode("utf-8"))
+                  temp.replace(archive)
+                  print("Added GudiyaApkAutoUpdater.java to the source ZIP.")
+              else:
+                  print("GudiyaApkAutoUpdater.java already exists in the source ZIP.")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip
+          git commit -m "Include native APK updater helper in source archive [skip ci]" || true
+          git push origin HEAD:main || true
+
       - name: Fix WhatsApp duty contact display and bump app version
         if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
