@@ -244,7 +244,7 @@ async function refreshComplianceGate(promptOnChange=true){
  complianceCheckInFlight=pending;
  try{return await pending;}finally{if(complianceCheckInFlight===pending)complianceCheckInFlight=null;}
 }
-function refreshComplianceOnResume(){if(!document.hidden&&getToken()&&currentUser)refreshComplianceGate(true);}
+async function refreshComplianceOnResume(){if(document.hidden||!getToken()||!currentUser)return;const gate=await refreshComplianceGate(true);if(gate==='membership'||gate==='documents')showComplianceDialog(false);}
 window.addEventListener('focus',refreshComplianceOnResume);
 window.addEventListener('pageshow',refreshComplianceOnResume);
 document.addEventListener('visibilitychange',refreshComplianceOnResume);
