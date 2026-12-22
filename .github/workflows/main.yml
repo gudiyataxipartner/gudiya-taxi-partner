@@ -1912,7 +1912,14 @@ jobs:
           print("Membership pricing UI synchronized to APK source; version " + new_name + ".")
 
           PY
-          node --check <(python3 -c "import re; from pathlib import Path; s=Path('remote-app/index.html').read_text(encoding='utf-8'); x=re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S|re.I); print('\\n'.join(x))")
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("remote-app/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", source, flags=re.S | re.I)
+          Path("/tmp/gudiya-membership-pricing.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/gudiya-membership-pricing.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Gudiya-Taxi-Partner-New-Project.zip remote-app/config.js
