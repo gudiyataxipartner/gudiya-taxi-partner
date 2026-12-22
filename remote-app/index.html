@@ -11,14 +11,15 @@
 @media(max-width:360px){.wrap{padding-left:11px;padding-right:11px}.top{padding-left:15px;padding-right:15px}.greet{font-size:22px}.action{padding:14px 11px;min-height:125px}.membership-option{padding:10px 6px}.membership-option .amount{font-size:21px}.membership-option .btn{font-size:11px}}
 
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.compliance-gate{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));background:rgba(4,25,39,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;overscroll-behavior:contain}
+/* Keep the five-button bottom navigation visible even while the membership/document notice is shown. */
+.nav{z-index:10001}
+.compliance-gate{position:fixed;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 14px 12px;background:rgba(4,25,39,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;overscroll-behavior:contain}
 .compliance-gate.hidden{display:none!important}
-.compliance-gate-card{box-sizing:border-box;width:min(100%,440px);max-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dce7ef;border-radius:22px;padding:clamp(18px,4.5vw,25px);box-shadow:0 18px 55px rgba(0,0,0,.28);margin:auto}
+.compliance-gate-card{box-sizing:border-box;width:min(100%,440px);max-height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dce7ef;border-radius:22px;padding:clamp(18px,4.5vw,25px);box-shadow:0 18px 55px rgba(0,0,0,.28);margin:auto}
 .compliance-gate-card h2{margin:0 0 12px;color:#082b43;font-size:clamp(19px,5vw,22px);line-height:1.35}
 .compliance-gate-card p{margin:0 0 18px;color:#233f52;font-size:clamp(15px,4.1vw,17px);line-height:1.65;white-space:normal;overflow-wrap:anywhere}
 .compliance-gate-card .btn{min-height:54px;padding:13px 16px}
-@media(max-height:560px){.compliance-gate-card{max-height:calc(100dvh - 20px);padding:16px}.compliance-gate-card p{line-height:1.5;margin-bottom:12px}}
-body.compliance-locked .nav{display:none!important}
+@media(max-height:560px){.compliance-gate{padding:8px 10px}.compliance-gate-card{max-height:calc(100dvh - 88px - env(safe-area-inset-bottom));padding:16px}.compliance-gate-card p{line-height:1.5;margin-bottom:12px}}
 body.compliance-locked #membership>.back,body.compliance-locked #documents>.back{display:none!important}
 body.compliance-locked #documentsShortcut{display:none!important}
 </style>
