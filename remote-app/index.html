@@ -498,7 +498,7 @@ async function submitVerification(){const btn=document.getElementById('verifySub
 (function setButtonFeedback(){document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),180)})})();
 
 const MEMBERSHIP_NEW_RATES_EFFECTIVE_AT=Date.parse('2026-12-31T18:30:00.000Z');
-function scheduledMembershipPrices(){return Date.now()>=MEMBERSHIP_NEW_RATES_EFFECTIVE_AT?{1:101,3:251,6:501}:{1:51,3:151,6:301}}
+function scheduledMembershipPrices(){return Date.now()>=MEMBERSHIP_NEW_RATES_EFFECTIVE_AT?{1:101,3:301,6:551}:{1:51,3:151,6:301}}
 function applyMembershipPrices(prices=scheduledMembershipPrices()){
  const amounts={1:Number(prices[1]??prices['1']??51),3:Number(prices[3]??prices['3']??151),6:Number(prices[6]??prices['6']??301)};
  const homePrice=document.getElementById('homeMembershipPrice');if(homePrice)homePrice.textContent='₹'+amounts[1];
