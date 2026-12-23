@@ -176,6 +176,33 @@ jobs:
                       raise SystemExit("Updated Android source ZIP failed integrity: " + bad)
               temp.replace(archive)
 
+          # Gradle builds from the extracted workspace, not directly from the ZIP.
+          # Keep both copies on the exact same incremented version.
+          workspace_gradle = Path("app-source/GudiyaTaxiPartner/app/build.gradle.kts")
+          if not workspace_gradle.is_file():
+              raise SystemExit("Extracted Gradle workspace is missing.")
+          workspace_text = workspace_gradle.read_text(encoding="utf-8")
+          workspace_code = re.search(r"versionCode\s*=\s*(\d+)", workspace_text)
+          workspace_version = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', workspace_text)
+          if (not workspace_code or not workspace_version or
+              int(workspace_code.group(1)) != old_code or
+              workspace_version.group(1) != old_version):
+              raise SystemExit("Extracted Gradle workspace version does not match the source ZIP.")
+          workspace_text = workspace_text[:workspace_code.start(1)] + str(new_code) + workspace_text[workspace_code.end(1):]
+          workspace_version = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', workspace_text)
+          workspace_text = workspace_text[:workspace_version.start(1)] + new_version + workspace_text[workspace_version.end(1):]
+          workspace_gradle.write_text(workspace_text, encoding="utf-8")
+
+          workspace_config = Path("app-source/GudiyaTaxiPartner/app/src/main/assets/config.js")
+          if workspace_config.is_file():
+              cfg = workspace_config.read_text(encoding="utf-8")
+              cfg = re.sub(
+                  r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
+                  lambda m: m.group(1) + new_version + m.group(2),
+                  cfg,
+              )
+              workspace_config.write_text(cfg, encoding="utf-8")
+
           remote = remote_config.read_text(encoding="utf-8")
           remote, count = re.subn(
               r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
