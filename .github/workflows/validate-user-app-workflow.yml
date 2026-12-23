@@ -1,0 +1,36 @@
+name: Validate User App workflow YAML
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/main.yml"
+      - ".github/workflows/validate-user-app-workflow.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Parse User App workflow YAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check PyYAML
+          python3 - <<'PY'
+          import yaml
+          from pathlib import Path
+          path = Path(".github/workflows/main.yml")
+          with path.open(encoding="utf-8") as stream:
+              document = yaml.load(stream, Loader=yaml.BaseLoader)
+          if not isinstance(document, dict) or not isinstance(document.get("jobs"), dict):
+              raise SystemExit("GitHub Actions workflow must contain a jobs mapping.")
+          print(f"YAML parsed successfully: {len(document['jobs'])} job(s).")
+          for job_name, job in document["jobs"].items():
+              print(f"{job_name}: {len(job.get('steps', []))} steps")
+          PY
