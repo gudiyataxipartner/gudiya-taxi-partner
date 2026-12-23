@@ -141,8 +141,8 @@ jobs:
                   raise SystemExit("Could not uniquely identify Android Gradle config and MainActivity.")
               gradle_entry = gradle_entries[0]
               gradle_text = source.read(gradle_entry).decode("utf-8")
-              code_match = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle_text)
-              name_match = re.search(r'versionName\\s*=\\s*"([0-9]+(?:\\.[0-9]+)+)"', gradle_text)
+              code_match = re.search(r"versionCode\s*=\s*(\d+)", gradle_text)
+              name_match = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', gradle_text)
               if not code_match or not name_match:
                   raise SystemExit("Android versionCode/versionName could not be read safely.")
 
@@ -153,7 +153,7 @@ jobs:
               new_version = ".".join(str(x) for x in parts)
               new_code = old_code + 1
               gradle_text = gradle_text[:code_match.start(1)] + str(new_code) + gradle_text[code_match.end(1):]
-              name_match = re.search(r'versionName\\s*=\\s*"([0-9]+(?:\\.[0-9]+)+)"', gradle_text)
+              name_match = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', gradle_text)
               gradle_text = gradle_text[:name_match.start(1)] + new_version + gradle_text[name_match.end(1):]
 
               main_entry = main_entries[0]
@@ -169,7 +169,7 @@ jobs:
               for entry in app_config_entries:
                   config_text = source.read(entry).decode("utf-8")
                   config_text, count = re.subn(
-                      r"(window\\.GUDIYA_APP_VERSION\\s*=\\s*')[^']*(';)",
+                      r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
                       lambda m: m.group(1) + new_version + m.group(2),
                       config_text,
                   )
@@ -189,7 +189,7 @@ jobs:
 
           remote_text = remote_config.read_text(encoding="utf-8")
           remote_text, count = re.subn(
-              r"(window\\.GUDIYA_APP_VERSION\\s*=\\s*')[^']*(';)",
+              r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
               lambda m: m.group(1) + new_version + m.group(2),
               remote_text,
           )
