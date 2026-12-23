@@ -7,9 +7,15 @@ on:
     paths:
       - "Gudiya-Taxi-Partner-New-Project.zip"
       - ".github/workflows/main.yml"
+      - "remote-app/index.html"
+      - "remote-app/config.js"
 
 permissions:
   contents: write
+
+concurrency:
+  group: gudiya-user-app-release-build
+  cancel-in-progress: false
 
 jobs:
   build-and-release:
@@ -37,6 +43,12 @@ jobs:
           test -f app-source/GudiyaTaxiPartner/settings.gradle.kts
           test -f app-source/GudiyaTaxiPartner/app/build.gradle.kts
           test -f app-source/GudiyaTaxiPartner/app/src/main/assets/index.html
+
+      - name: Normalize extracted Android source permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod -R u+rwX,go+rX app-source
 
       - name: Detect already patched Android source
         id: source-preflight
@@ -1866,7 +1878,28 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing repository secret ANDROID_KEYSTORE_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing repository secret ANDROID_KEY_PASSWORD"; exit 1)
           test -n "$ANDROID_KEY_ALIAS" || (echo "Missing repository secret ANDROID_KEY_ALIAS"; exit 1)
-          gradle assembleRelease
+          # Maven Central can briefly answer HTTP 429 during large dependency resolution.
+          # Retry only transient repository/network errors; fail immediately for code/build errors.
+          for attempt in 1 2 3 4 5; do
+            set +e
+            gradle assembleRelease 2>&1 | tee /tmp/gudiya-gradle-build.log
+            build_status=${PIPESTATUS[0]}
+            set -e
+            if [ "$build_status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eiq "429|Too Many Requests|502|503|504|timed out|Temporary failure|Connection reset|Could not GET" /tmp/gudiya-gradle-build.log; then
+              echo "Gradle failed for a non-transient reason; not retrying."
+              exit "$build_status"
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Gradle dependency resolution still failing after five attempts."
+              exit "$build_status"
+            fi
+            delay=$((attempt * 30))
+            echo "Transient dependency/network failure. Retry $((attempt + 1))/5 after ${delay}s."
+            sleep "$delay"
+          done
 
       - name: Verify APK
         shell: bash
