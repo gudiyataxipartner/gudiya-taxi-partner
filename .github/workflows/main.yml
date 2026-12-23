@@ -119,6 +119,82 @@ jobs:
           git commit -m "Include native APK updater helper in source archive [skip ci]" || true
           git push origin HEAD:main || true
 
+      - name: Increment User App version for Android upgrade compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re
+
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          remote_config = Path("remote-app/config.js")
+          if not archive.is_file() or not remote_config.is_file():
+              raise SystemExit("Required User App source archive or remote config is missing.")
+
+          with ZipFile(archive, "r") as source:
+              names = source.namelist()
+              entries = [n for n in names if n.endswith("/app/build.gradle.kts")]
+              if len(entries) != 1:
+                  raise SystemExit("Could not uniquely identify Android app/build.gradle.kts.")
+              entry = entries[0]
+              text = source.read(entry).decode("utf-8")
+              code = re.search(r"versionCode\s*=\s*(\d+)", text)
+              version = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', text)
+              if not code or not version:
+                  raise SystemExit("Android versionCode/versionName could not be read.")
+              old_code = int(code.group(1))
+              old_version = version.group(1)
+              parts = [int(x) for x in old_version.split(".")]
+              parts[-1] += 1
+              new_version = ".".join(str(x) for x in parts)
+              new_code = old_code + 1
+              text = text[:code.start(1)] + str(new_code) + text[code.end(1):]
+              version = re.search(r'versionName\s*=\s*"([0-9]+(?:\.[0-9]+)+)"', text)
+              text = text[:version.start(1)] + new_version + text[version.end(1):]
+
+              replacements = {entry: text.encode("utf-8")}
+              for config_entry in names:
+                  if config_entry.endswith("/app/src/main/assets/config.js"):
+                      cfg = source.read(config_entry).decode("utf-8")
+                      cfg, count = re.subn(
+                          r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
+                          lambda m: m.group(1) + new_version + m.group(2),
+                          cfg,
+                      )
+                      if count:
+                          replacements[config_entry] = cfg.encode("utf-8")
+
+              temp = archive.with_name(archive.name + ".tmp")
+              with ZipFile(temp, "w", ZIP_DEFLATED) as target:
+                  for item in source.infolist():
+                      target.writestr(item, replacements.get(item.filename, source.read(item.filename)))
+              with ZipFile(temp, "r") as check:
+                  bad = check.testzip()
+                  if bad:
+                      raise SystemExit("Updated Android source ZIP failed integrity: " + bad)
+              temp.replace(archive)
+
+          remote = remote_config.read_text(encoding="utf-8")
+          remote, count = re.subn(
+              r"(window\.GUDIYA_APP_VERSION\s*=\s*')[^']*(';)",
+              lambda m: m.group(1) + new_version + m.group(2),
+              remote,
+          )
+          if count != 1:
+              raise SystemExit("remote-app/config.js must contain exactly one GUDIYA_APP_VERSION setting.")
+          remote_config.write_text(remote, encoding="utf-8")
+
+          print(f"Android upgrade version: {old_version} ({old_code}) -> {new_version} ({new_code}).")
+          print("Source ZIP integrity and remote version metadata checks passed.")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip remote-app/config.js
+          git commit -m "Advance User App upgrade version [skip ci]" || true
+          git push origin HEAD:main
+
       - name: Fix WhatsApp duty contact display and bump app version
         if: steps.source-preflight.outputs.already_patched != 'true'
         shell: bash
