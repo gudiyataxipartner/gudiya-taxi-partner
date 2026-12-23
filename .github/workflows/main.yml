@@ -2029,7 +2029,7 @@ jobs:
           def clean_html(path):
               html = path.read_text(encoding="utf-8")
               html, registration_calls = re.subn(
-                  r"\s*if\s*\(window\.GudiyaNative\s*&&\s*typeof window\.GudiyaNative\.saveWhatsAppImportToken\s*===\s*['\\"]function['\\"]\)\s*\{\s*window\.GudiyaNative\.saveWhatsAppImportToken\(getToken\(\)\);\s*\}",
+                  r"\s*if\s*\(window\.GudiyaNative\s*&&\s*typeof window\.GudiyaNative\.saveWhatsAppImportToken\s*===\s*'function'\)\s*\{\s*window\.GudiyaNative\.saveWhatsAppImportToken\(getToken\(\)\);\s*\}",
                   "",
                   html,
               )
