@@ -1969,6 +1969,13 @@ jobs:
               if start_at < 0:
                   return source, 0
               start = source.rfind("\n", 0, start_at) + 1
+              while start > 0:
+                  previous_end = start - 1
+                  previous_start = source.rfind("\n", 0, previous_end) + 1
+                  if source[previous_start:previous_end].strip().startswith("@"):
+                      start = previous_start
+                  else:
+                      break
               brace = source.find("{", start_at)
               if brace < 0:
                   raise SystemExit("Malformed WhatsApp method: " + signature)
