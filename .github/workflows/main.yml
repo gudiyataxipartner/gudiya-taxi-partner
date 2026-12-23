@@ -56,12 +56,11 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="app-source/GudiyaTaxiPartner"
-          LISTENER="$ROOT/app/src/main/java/com/gudiyataxipartner/WhatsAppNotificationListener.java"
           MAIN="$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
-          MANIFEST="$ROOT/app/src/main/AndroidManifest.xml"
-          if test -s "$LISTENER" && grep -q "saveWhatsAppImportToken" "$MAIN" && grep -q "WhatsAppNotificationListener" "$MANIFEST"; then
+          HTML="$ROOT/app/src/main/assets/index.html"
+          if grep -q "GudiyaApkAutoUpdater.onResume(this, false);" "$MAIN" && grep -q "gudiyaPushForegroundRegistration" "$HTML"; then
             echo "already_patched=true" >> "$GITHUB_OUTPUT"
-            echo "Source ZIP already contains the WhatsApp Group/Channel listener; preserving its current app version and native changes."
+            echo "Source ZIP contains the current native updater and normal push registration; preserving existing app features without reinstalling legacy patches."
           else
             echo "already_patched=false" >> "$GITHUB_OUTPUT"
             echo "Source ZIP needs the standard patch sequence."
@@ -1629,7 +1628,7 @@ jobs:
           grep -Fq 'GudiyaApkAutoUpdater.onResume(this, false);' "$ROOT/app/src/main/java/com/gudiyataxipartner/MainActivity.java"
 
       - name: Enable WhatsApp Group and Channel duty notification import
-        if: steps.source-preflight.outputs.already_patched != 'true'
+        if: false
         shell: bash
         run: |
           set -euo pipefail
@@ -1948,6 +1947,153 @@ jobs:
           git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html remote-app/config.js
           git commit -m "Add WhatsApp Group and Channel duty notification import [skip ci]" || true
           git push origin HEAD:main
+
+      - name: Remove WhatsApp notification listener from User App
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re
+
+          root = Path("app-source/GudiyaTaxiPartner")
+          java_path = root / "app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          manifest_path = root / "app/src/main/AndroidManifest.xml"
+          html_path = root / "app/src/main/assets/index.html"
+          remote_html_path = Path("remote-app/index.html")
+          listener_path = root / "app/src/main/java/com/gudiyataxipartner/WhatsAppNotificationListener.java"
+
+          def remove_java_method(source, signature):
+              start_at = source.find(signature)
+              if start_at < 0:
+                  return source, 0
+              start = source.rfind("\\n", 0, start_at) + 1
+              brace = source.find("{", start_at)
+              if brace < 0:
+                  raise SystemExit("Malformed WhatsApp method: " + signature)
+              depth = 0
+              end = None
+              for pos in range(brace, len(source)):
+                  if source[pos] == "{":
+                      depth += 1
+                  elif source[pos] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = pos + 1
+                          break
+              if end is None:
+                  raise SystemExit("Unclosed WhatsApp method: " + signature)
+              while end < len(source) and source[end] in " \\t\\r\\n":
+                  end += 1
+              return source[:start] + source[end:], 1
+
+          java = java_path.read_text(encoding="utf-8")
+          removed_methods = 0
+          for signature in (
+              "public void saveWhatsAppImportToken(",
+              "private boolean isWhatsAppNotificationAccessEnabled(",
+              "private void maybePromptWhatsAppNotificationAccess(",
+          ):
+              java, count = remove_java_method(java, signature)
+              removed_methods += count
+
+          java, removed_hooks = re.subn(
+              r"(?m)^\\s*new Handler\\(Looper\\.getMainLooper\\(\\)\\)\\.postDelayed\\(this::maybePromptWhatsAppNotificationAccess,\\s*1800\\);\\s*",
+              "",
+              java,
+          )
+          for import_name in ("android.os.Handler", "android.os.Looper", "android.provider.Settings"):
+              pattern = r"(?m)^import\\s+" + re.escape(import_name) + r";\\s*\\n"
+              java = re.sub(pattern, "", java)
+          if any(token in java for token in (
+              "saveWhatsAppImportToken", "isWhatsAppNotificationAccessEnabled",
+              "maybePromptWhatsAppNotificationAccess", "WhatsAppNotificationListener"
+          )):
+              raise SystemExit("A WhatsApp notification hook remains in MainActivity.java.")
+          java_path.write_text(java, encoding="utf-8")
+
+          manifest = manifest_path.read_text(encoding="utf-8")
+          manifest, removed_services = re.subn(
+              r"\\s*<service\\b(?:(?!</service>).)*WhatsAppNotificationListener(?:(?!</service>).)*</service>\\s*",
+              "\\n",
+              manifest,
+              flags=re.S,
+          )
+          if "WhatsAppNotificationListener" in manifest or "NotificationListenerService" in manifest:
+              raise SystemExit("A WhatsApp notification service declaration remains in AndroidManifest.xml.")
+          manifest_path.write_text(manifest, encoding="utf-8")
+          if listener_path.exists():
+              listener_path.unlink()
+
+          def clean_html(path):
+              html = path.read_text(encoding="utf-8")
+              html, registration_calls = re.subn(
+                  r"\\s*if\\s*\\(window\\.GudiyaNative\\s*&&\\s*typeof window\\.GudiyaNative\\.saveWhatsAppImportToken\\s*===\\s*['\\\"]function['\\\"]\\)\\s*\\{\\s*window\\.GudiyaNative\\.saveWhatsAppImportToken\\(getToken\\(\\)\\);\\s*\\}",
+                  "",
+                  html,
+              )
+              html, clear_calls = re.subn(
+                  r"try\\{if\\(window\\.GudiyaNative&&typeof window\\.GudiyaNative\\.saveWhatsAppImportToken==='function'\\)window\\.GudiyaNative\\.saveWhatsAppImportToken\\(''\\)\\}catch\\(e\\)\\{\\}",
+                  "",
+                  html,
+              )
+              if "saveWhatsAppImportToken" in html:
+                  raise SystemExit("A WhatsApp import token hook remains in " + str(path))
+              path.write_text(html, encoding="utf-8")
+              return registration_calls, clear_calls
+
+          html_counts = [clean_html(html_path)]
+          if remote_html_path.exists():
+              html_counts.append(clean_html(remote_html_path))
+
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+          temp = archive.with_name(archive.name + ".clean.tmp")
+          with ZipFile(archive, "r") as source:
+              names = source.namelist()
+              java_entries = [n for n in names if n.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java")]
+              manifest_entries = [n for n in names if n.endswith("/app/src/main/AndroidManifest.xml")]
+              html_entries = [n for n in names if n.endswith("/app/src/main/assets/index.html")]
+              if any(len(items) != 1 for items in (java_entries, manifest_entries, html_entries)):
+                  raise SystemExit("Could not uniquely locate source ZIP Android files.")
+              replacements = {
+                  java_entries[0]: java.encode("utf-8"),
+                  manifest_entries[0]: manifest.encode("utf-8"),
+                  html_entries[0]: html_path.read_bytes(),
+              }
+              listener_entries = [n for n in names if n.endswith("/WhatsAppNotificationListener.java")]
+              with ZipFile(temp, "w", ZIP_DEFLATED) as target:
+                  for item in source.infolist():
+                      if item.filename in listener_entries:
+                          continue
+                      target.writestr(item, replacements.get(item.filename, source.read(item.filename)))
+          with ZipFile(temp, "r") as check:
+              bad = check.testzip()
+              if bad:
+                  raise SystemExit("Cleaned source ZIP failed integrity check: " + bad)
+              names = check.namelist()
+              if any(n.endswith("/WhatsAppNotificationListener.java") for n in names):
+                  raise SystemExit("WhatsApp listener class remains in source ZIP.")
+              zipped_java_name = next(n for n in names if n.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java"))
+              zipped_manifest_name = next(n for n in names if n.endswith("/app/src/main/AndroidManifest.xml"))
+              zipped_html_name = next(n for n in names if n.endswith("/app/src/main/assets/index.html"))
+              assert "saveWhatsAppImportToken" not in check.read(zipped_java_name).decode("utf-8")
+              assert "WhatsAppNotificationListener" not in check.read(zipped_manifest_name).decode("utf-8")
+              assert "saveWhatsAppImportToken" not in check.read(zipped_html_name).decode("utf-8")
+          temp.replace(archive)
+
+          print("Removed WhatsApp listener methods: " + str(removed_methods))
+          print("Removed delayed permission prompt hooks: " + str(removed_hooks))
+          print("Removed WhatsApp service declarations: " + str(removed_services))
+          print("Removed WhatsApp token hooks from app HTML and source ZIP: " + str(html_counts))
+          print("WhatsApp listener file and all notification-access prompts are absent; regular FCM push registration is retained.")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip remote-app/index.html
+          git commit -m "Remove WhatsApp notification access from User App [skip ci]" || true
+          git push origin HEAD:main
+
 
       - name: Prepare stable signing key
         shell: bash
