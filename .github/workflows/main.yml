@@ -1931,7 +1931,6 @@ jobs:
         with:
           name: gudiya-taxi-partner-apk
           path: gudiya-taxi-partner.apk
-          retention-days: 7
           if-no-files-found: error
           retention-days: 30
 
