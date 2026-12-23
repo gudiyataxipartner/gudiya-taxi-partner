@@ -1,4 +1,5 @@
 name: Prune superseded CI artifacts
+# Keep two newest APKs as rollback copies; prune stale build artifacts after each new release.
 
 on:
   push:
