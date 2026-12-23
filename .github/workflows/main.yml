@@ -1968,7 +1968,7 @@ jobs:
               start_at = source.find(signature)
               if start_at < 0:
                   return source, 0
-              start = source.rfind("\\n", 0, start_at) + 1
+              start = source.rfind("\n", 0, start_at) + 1
               brace = source.find("{", start_at)
               if brace < 0:
                   raise SystemExit("Malformed WhatsApp method: " + signature)
@@ -1984,7 +1984,7 @@ jobs:
                           break
               if end is None:
                   raise SystemExit("Unclosed WhatsApp method: " + signature)
-              while end < len(source) and source[end] in " \\t\\r\\n":
+              while end < len(source) and source[end] in " \t\r\n":
                   end += 1
               return source[:start] + source[end:], 1
 
@@ -1999,12 +1999,12 @@ jobs:
               removed_methods += count
 
           java, removed_hooks = re.subn(
-              r"(?m)^\\s*new Handler\\(Looper\\.getMainLooper\\(\\)\\)\\.postDelayed\\(this::maybePromptWhatsAppNotificationAccess,\\s*1800\\);\\s*",
+              r"(?m)^\s*new Handler\(Looper\.getMainLooper\(\)\)\.postDelayed\(this::maybePromptWhatsAppNotificationAccess,\s*1800\);\s*",
               "",
               java,
           )
           for import_name in ("android.os.Handler", "android.os.Looper", "android.provider.Settings"):
-              pattern = r"(?m)^import\\s+" + re.escape(import_name) + r";\\s*\\n"
+              pattern = r"(?m)^import\s+" + re.escape(import_name) + r";\s*\n"
               java = re.sub(pattern, "", java)
           if any(token in java for token in (
               "saveWhatsAppImportToken", "isWhatsAppNotificationAccessEnabled",
@@ -2015,8 +2015,8 @@ jobs:
 
           manifest = manifest_path.read_text(encoding="utf-8")
           manifest, removed_services = re.subn(
-              r"\\s*<service\\b(?:(?!</service>).)*WhatsAppNotificationListener(?:(?!</service>).)*</service>\\s*",
-              "\\n",
+              r"\s*<service\b(?:(?!</service>).)*WhatsAppNotificationListener(?:(?!</service>).)*</service>\s*",
+              "\n",
               manifest,
               flags=re.S,
           )
@@ -2029,12 +2029,12 @@ jobs:
           def clean_html(path):
               html = path.read_text(encoding="utf-8")
               html, registration_calls = re.subn(
-                  r"\\s*if\\s*\\(window\\.GudiyaNative\\s*&&\\s*typeof window\\.GudiyaNative\\.saveWhatsAppImportToken\\s*===\\s*['\\\"]function['\\\"]\\)\\s*\\{\\s*window\\.GudiyaNative\\.saveWhatsAppImportToken\\(getToken\\(\\)\\);\\s*\\}",
+                  r"\s*if\s*\(window\.GudiyaNative\s*&&\s*typeof window\.GudiyaNative\.saveWhatsAppImportToken\s*===\s*['\\"]function['\\"]\)\s*\{\s*window\.GudiyaNative\.saveWhatsAppImportToken\(getToken\(\)\);\s*\}",
                   "",
                   html,
               )
               html, clear_calls = re.subn(
-                  r"try\\{if\\(window\\.GudiyaNative&&typeof window\\.GudiyaNative\\.saveWhatsAppImportToken==='function'\\)window\\.GudiyaNative\\.saveWhatsAppImportToken\\(''\\)\\}catch\\(e\\)\\{\\}",
+                  r"try\{if\(window\.GudiyaNative&&typeof window\.GudiyaNative\.saveWhatsAppImportToken==='function'\)window\.GudiyaNative\.saveWhatsAppImportToken\(''\)\}catch\(e\)\{\}",
                   "",
                   html,
               )
