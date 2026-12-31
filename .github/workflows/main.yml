@@ -7,6 +7,8 @@ on:
     paths:
       - "Gudiya-Taxi-Partner-New-Project.zip"
       - ".github/workflows/main.yml"
+      - "remote-app/index.html"
+      - "remote-app/config.js"
 
 permissions:
   contents: write
@@ -19,7 +21,6 @@ jobs:
   build-and-release:
     # The Android APK already loads remote-app/index.html at runtime.
     # Rebuild the APK only for source-archive updates or an explicit manual dispatch.
-    if: github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits), 'Gudiya-Taxi-Partner-New-Project.zip')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -2102,6 +2103,189 @@ jobs:
           git commit -m "Remove WhatsApp notification access from User App [skip ci]" || true
           git push origin HEAD:main
 
+
+      - name: Bundle pickup-only Duty Search and remote UI bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re
+
+          root = Path("app-source/GudiyaTaxiPartner")
+          assets = root / "app/src/main/assets"
+          remote_path = Path("remote-app/index.html")
+          remote_config_path = Path("remote-app/config.js")
+          html_path = assets / "index.html"
+          config_path = assets / "config.js"
+          activity_path = root / "app/src/main/java/com/gudiyataxipartner/MainActivity.java"
+          archive = Path("Gudiya-Taxi-Partner-New-Project.zip")
+
+          for path in (remote_path, remote_config_path, html_path, config_path, activity_path, archive):
+              if not path.is_file():
+                  raise SystemExit("Required source file missing: " + str(path))
+
+          remote_html = remote_path.read_text(encoding="utf-8")
+          html = html_path.read_text(encoding="utf-8")
+
+          def section(source, start_marker, end_marker, label):
+              start = source.find(start_marker)
+              end = source.find(end_marker, start + len(start_marker))
+              if start < 0 or end <= start:
+                  raise SystemExit(label + " section could not be located.")
+              return source[start:end]
+
+          # Replace only the Duty Search screen and its two search functions.
+          # Other app pages, navigation, duty cards, and the results list stay intact.
+          search_start = '<section id="search"'
+          search_end = '<section id="post"'
+          remote_search = section(remote_html, search_start, search_end, "Remote Duty Search")
+          bundled_search = section(html, search_start, search_end, "Bundled Duty Search")
+          search_logic_start = "function filterDutyResults("
+          search_logic_end = "async function renderMine("
+          remote_logic = section(remote_html, search_logic_start, search_logic_end, "Remote Duty Search logic")
+          bundled_logic = section(html, search_logic_start, search_logic_end, "Bundled Duty Search logic")
+
+          if 'id="qfrom"' not in remote_search or 'id="searchResults"' not in remote_search:
+              raise SystemExit("Pickup location input or duty results container is missing.")
+          if any(token in remote_search for token in ('id="qto"', 'id="qdate"', 'id="qvehicle"', "फ़िल्टर हटाएँ", "कहाँ तक")):
+              raise SystemExit("A removed Duty Search filter remains in remote markup.")
+          if any(token in remote_logic for token in ("qto", "qdate", "qvehicle", "q.set('drop'", "q.set('date'", "q.set('vehicle'")):
+              raise SystemExit("A removed Duty Search filter remains in remote search logic.")
+
+          html = html.replace(bundled_search, remote_search, 1)
+          html = html.replace(bundled_logic, remote_logic, 1)
+          if html.count('id="searchResults"') != 1:
+              raise SystemExit("Duty results list container was changed or duplicated.")
+          if html.count('id="qfrom"') != 1:
+              raise SystemExit("Duty Search must contain exactly one pickup location field.")
+          if any(token in section(html, search_start, search_end, "Final Duty Search") for token in ('id="qto"', 'id="qdate"', 'id="qvehicle"', "फ़िल्टर हटाएँ", "कहाँ तक")):
+              raise SystemExit("Bundled Duty Search still contains a removed filter.")
+          html_path.write_text(html, encoding="utf-8")
+
+          config = remote_config_path.read_text(encoding="utf-8")
+          if "gudiya-taxi-partner-api-1.onrender.com" not in config:
+              raise SystemExit("Remote app config is not pointing at the production API.")
+          config_path.write_text(config, encoding="utf-8")
+
+          # Use the same WebView origin and native bridge, but fetch the current
+          # remote screen without HTTP caching. The bundled screen remains offline fallback.
+          bootstrap = r"""<!doctype html>
+          <html lang="hi">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+          <meta name="theme-color" content="#092b3a">
+          <title>Gudiya Taxi Partner</title>
+          <style>
+          html,body{margin:0;width:100%;height:100%;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f2f7fb;color:#102c43}
+          body{display:grid;place-items:center;padding:24px;box-sizing:border-box}
+          .loading{max-width:360px;text-align:center;background:white;border-radius:20px;padding:24px;box-shadow:0 8px 24px #082b4318}
+          </style>
+          </head>
+          <body>
+          <div class="loading">Gudiya Taxi Partner खुल रहा है…</div>
+          <script>
+          (async function(){
+            const remoteRoot='https://raw.githubusercontent.com/gudiyataxipartner/gudiya-taxi-partner/main/remote-app/';
+            const remoteUrl=remoteRoot+'index.html?v='+Date.now();
+            try{
+              const response=await fetch(remoteUrl,{cache:'no-store'});
+              if(!response.ok)throw new Error('Remote screen HTTP '+response.status);
+              let page=await response.text();
+              const searchStart=page.indexOf('<section id="search"');
+              const searchEnd=page.indexOf('<section id="post"',searchStart+1);
+              const screen=searchStart>=0&&searchEnd>searchStart?page.slice(searchStart,searchEnd):'';
+              if(!screen.includes('id="qfrom"')||!screen.includes('id="searchResults"')||
+                 screen.includes('id="qto"')||screen.includes('id="qdate"')||screen.includes('id="qvehicle"')||
+                 screen.includes('फ़िल्टर हटाएँ'))throw new Error('Remote Duty Search validation failed');
+              page=page.replace(/<head\b[^>]*>/i,function(head){return head+'\n<base href="'+remoteRoot+'">';});
+              document.open();
+              document.write(page);
+              document.close();
+            }catch(error){
+              console.warn('Remote screen unavailable; using bundled fallback.',error);
+              window.location.replace('file:///android_asset/index.html');
+            }
+          })();
+          </script>
+          </body>
+          </html>
+          """
+          bootstrap_path = assets / "bootstrap.html"
+          bootstrap_path.write_text(bootstrap, encoding="utf-8")
+
+          java = activity_path.read_text(encoding="utf-8")
+          old_load = 'webView.loadUrl("file:///android_asset/index.html");'
+          new_load = 'webView.loadUrl("file:///android_asset/bootstrap.html");'
+          if old_load in java:
+              java = java.replace(old_load, new_load, 1)
+          elif new_load not in java:
+              raise SystemExit("MainActivity WebView load target is missing.")
+          if "checkForAppUpdate();" not in java:
+              if java.count(new_load) != 1:
+                  raise SystemExit("Could not safely restore the existing app-version check.")
+              java = java.replace(new_load, new_load + "\n        checkForAppUpdate();", 1)
+          if java.count("checkForAppUpdate();") != 1 or java.count(new_load) != 1:
+              raise SystemExit("Native update check or bootstrap WebView entry point is duplicated/missing.")
+          activity_path.write_text(java, encoding="utf-8")
+
+          # Update the source archive so the next build starts from this exact screen.
+          replacements = {}
+          with ZipFile(archive, "r") as source:
+              names = source.namelist()
+              java_entries = [n for n in names if n.endswith("/app/src/main/java/com/gudiyataxipartner/MainActivity.java")]
+              html_entries = [n for n in names if n.endswith("/app/src/main/assets/index.html")]
+              config_entries = [n for n in names if n.endswith("/app/src/main/assets/config.js")]
+              if any(len(items) != 1 for items in (java_entries, html_entries, config_entries)):
+                  raise SystemExit("Could not uniquely identify source ZIP files to synchronize.")
+              java_entry, html_entry, config_entry = java_entries[0], html_entries[0], config_entries[0]
+              bootstrap_entry = html_entry.rsplit("/", 1)[0] + "/bootstrap.html"
+              replacements = {
+                  java_entry: java_path.read_bytes(),
+                  html_entry: html_path.read_bytes(),
+                  config_entry: config_path.read_bytes(),
+                  bootstrap_entry: bootstrap_path.read_bytes(),
+              }
+              temp = archive.with_name(archive.name + ".screen.tmp")
+              with ZipFile(temp, "w", ZIP_DEFLATED) as target:
+                  for item in source.infolist():
+                      target.writestr(item, replacements.get(item.filename, source.read(item.filename)))
+                  if bootstrap_entry not in names:
+                      target.writestr(bootstrap_entry, bootstrap_path.read_bytes())
+          with ZipFile(temp, "r") as check:
+              bad = check.testzip()
+              if bad:
+                  raise SystemExit("Updated source ZIP failed integrity check: " + bad)
+              if bootstrap_entry not in check.namelist():
+                  raise SystemExit("Remote bootstrap was not written to the source ZIP.")
+              zipped_html = check.read(html_entry).decode("utf-8")
+              zipped_java = check.read(java_entry).decode("utf-8")
+              if 'id="qfrom"' not in zipped_html or 'id="qto"' in section(zipped_html, search_start, search_end, "ZIP Search"):
+                  raise SystemExit("Source ZIP Duty Search does not match the required pickup-only UI.")
+              if 'webView.loadUrl("file:///android_asset/bootstrap.html");' not in zipped_java:
+                  raise SystemExit("Source ZIP still opens the outdated bundled index directly.")
+          temp.replace(archive)
+
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S|re.I)
+          if not scripts:
+              raise SystemExit("Bundled app JavaScript is missing.")
+          Path("/tmp/gudiya-bundled-screen.js").write_text("\n".join(scripts), encoding="utf-8")
+          bootstrap_scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", bootstrap, flags=re.S|re.I)
+          if len(bootstrap_scripts) != 1:
+              raise SystemExit("Remote bootstrap must contain exactly one JavaScript block.")
+          Path("/tmp/gudiya-bootstrap.js").write_text("\n".join(bootstrap_scripts), encoding="utf-8")
+          print("Duty Search now contains only Pickup location + Search; duty result cards are preserved.")
+          print("Remote screen bootstrap is enabled; bundled pickup-only screen remains available offline.")
+          PY
+          node --check /tmp/gudiya-bundled-screen.js
+          node --check /tmp/gudiya-bootstrap.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gudiya-Taxi-Partner-New-Project.zip
+          git commit -m "Bundle pickup-only Duty Search and remote screen bootstrap [skip ci]" || true
+          git push origin HEAD:main
 
       - name: Prepare stable signing key
         shell: bash
