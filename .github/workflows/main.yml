@@ -7,8 +7,6 @@ on:
     paths:
       - "Gudiya-Taxi-Partner-New-Project.zip"
       - ".github/workflows/main.yml"
-      - "remote-app/index.html"
-      - "remote-app/config.js"
 
 permissions:
   contents: write
@@ -19,6 +17,9 @@ concurrency:
 
 jobs:
   build-and-release:
+    # The Android APK already loads remote-app/index.html at runtime.
+    # Rebuild the APK only for source-archive updates or an explicit manual dispatch.
+    if: github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits), 'Gudiya-Taxi-Partner-New-Project.zip')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
