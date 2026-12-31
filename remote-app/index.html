@@ -550,8 +550,8 @@ async function acceptDuty(id,btn){if(!/^\d+$/.test(String(id))||!getToken()||!ap
 
 function filterDutyResults(list,from){
  const location=String(from||'').trim().toLocaleLowerCase('en-IN');
- if(!location)return [];
- return list.filter(d=>{
+ if(!location)return Array.isArray(list)?list:[];
+ return (Array.isArray(list)?list:[]).filter(d=>{
   const pickup=String(d.pickupCity||d.pickup_city||'').toLocaleLowerCase('en-IN');
   return pickup.includes(location);
  });
@@ -560,10 +560,6 @@ async function renderSearch(silent=false){
  const box=document.getElementById('searchResults');
  const btn=document.querySelector('#search .btn');
  const from=(document.getElementById('qfrom')?.value||'').trim();
- if(!from){
-  if(!silent)box.innerHTML='<div class="card empty">ड्यूटी खोजने के लिए शहर या पिनकोड डालें।</div>';
-  return;
- }
  if(silent&&window.__gudiyaSearchRefreshInFlight)return;
  if(silent)window.__gudiyaSearchRefreshInFlight=true;
  if(btn&&!silent){btn.disabled=true;btn.textContent='ड्यूटी खोजी जा रही है…'}
@@ -571,14 +567,14 @@ async function renderSearch(silent=false){
  try{
   if(!getToken()||!apiReady()){
    const local=filterDutyResults(getLocalDuties(),from);
-   box.innerHTML=local.length?local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="card empty">इस स्थान से अभी कोई ड्यूटी उपलब्ध नहीं है।</div>';
+   box.innerHTML=local.length?local.map(d=>apiDutyCard({...d,detailsAvailable:true})).join(''):'<div class="card empty">'+(from?'इस स्थान से अभी कोई ड्यूटी उपलब्ध नहीं है।':'अभी कोई ड्यूटी उपलब्ध नहीं है।')+'</div>';
    return;
   }
   const q=new URLSearchParams();
-  q.set('pickup',from);
+  if(from)q.set('pickup',from);
   const data=await apiRequest('/api/duties?'+q.toString());
   const duties=data.duties||[];
-  box.innerHTML=duties.length?duties.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">इस स्थान से अभी कोई ड्यूटी उपलब्ध नहीं है।</div>';
+  box.innerHTML=duties.length?duties.map(d=>apiDutyCard(d)).join(''):'<div class="card empty">'+(from?'इस स्थान से अभी कोई ड्यूटी उपलब्ध नहीं है।':'अभी कोई ड्यूटी उपलब्ध नहीं है।')+'</div>';
  }catch(e){
   if(!silent){
    const local=filterDutyResults(getLocalDuties(),from);
