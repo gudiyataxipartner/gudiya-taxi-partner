@@ -441,8 +441,11 @@ function connectDutyEvents(){
   .catch(()=>{})
   .finally(()=>{if(window.__gudiyaEventController===controller){window.__gudiyaEventController=null;if(getToken()===token)window.__gudiyaEventRetry=setTimeout(()=>{window.__gudiyaEventRetry=null;connectDutyEvents()},5000);}});
 }
-document.addEventListener('visibilitychange',refreshVisibleDutyFeed);
-window.addEventListener('focus',refreshVisibleDutyFeed);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){connectDutyEvents();refreshVisibleDutyFeed();}});
+window.addEventListener('focus',function(){connectDutyEvents();refreshVisibleDutyFeed();});
+// Keep the visible duty feeds fresh even if the SSE connection is interrupted.
+if(window.__gudiyaDutyFeedPollTimer)clearInterval(window.__gudiyaDutyFeedPollTimer);
+window.__gudiyaDutyFeedPollTimer=setInterval(function(){if(!document.hidden){connectDutyEvents();refreshVisibleDutyFeed();}},30000);
 const LOCAL_DUTIES_KEY='gudiyaTaxiPartnerLocalDutiesV1';
 let memoryLocalDuties=[];
 function getLocalDuties(){
